@@ -17,7 +17,7 @@ python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage P --arg run=
 python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage C --arg run=<run> --arg unit=<unit> --arg codewire=<folder> --arg base=<rev>
 python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage A --arg run=<run> --arg unit=<unit> --arg codewire=<folder> --arg base=<rev>
 ```
-- **S Scope**: the slice in `<run>/scope.md` spans more than one file with code; FAIL `small` = stop, the method is not used (R1).
+- **S Scope**: the slice in `<run>/scope.md` and its callers span 2+ files with code; FAIL `small` = stop, the method is not used (R1).
 - **P Prototype** (after S): only `<run>/` differs from `base`; every line of `<run>/graph.md` is read; each node has `req:` and an example with an anchor (R2, R3).
 - **C Change, the hand-over** (after P, the change committed): each changed function has a node; the extractor runs on HEAD; each caller and drift has a ruling row; each finding's test is RED on base, GREEN on HEAD (R3 to R6).
 - **A Audit** (after S): as C, with every function of the slice in place of the changed ones.
@@ -50,7 +50,7 @@ Rulings: `fits`, `finding <id>` (a `## Findings` row), `code fixed`, `graph fixe
 ## Stages
 
 **S — Scope.** Goal: a slice the method fits.
-- R1: The method needs a slice that spans more than one file with code. Write the slice in `scope.md`. On a one-file change, S fails `small`: stop there and say the method is not used. Check: `scope_check.py`. [case: F6, the method was asked for on one script, where it costs more than it finds]
+- R1: Write the slice in `scope.md`. The method needs it, with the files calling into it, to span 2+ files with code; else S fails `small`: stop there and say the method is not used. Check: `scope_check.py`. [case: F6, the method was asked for on one script, where it costs more than it finds]
 - Done when its stage line prints PASS.
 
 **P — Prototype.** Goal: the change as a graph, before any code.

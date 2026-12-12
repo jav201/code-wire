@@ -24,7 +24,7 @@
    "checks": [
     {
      "id": "S-scope",
-     "proves": "the slice spans more than one file with code (R1)",
+     "proves": "the slice and its callers span more than one file with code (R1)",
      "argv": [
       "{python}",
       "-I",

@@ -14,7 +14,7 @@ CHECKOUT = os.path.dirname(os.path.dirname(HERE))
 SCRIPT = os.path.join(os.path.dirname(HERE), "scripts", "scope_check.py")
 TOOLS = "vendor/codewire/tools"
 RUN = ".code-wire/alarms"
-MSG_SMALL = "small: one file holds code; the method is not used (R1)"
+MSG_SMALL = "small: one file holds code and no other file calls into it; the method is not used (R1)"
 
 
 def slice_text(*paths):
@@ -76,9 +76,54 @@ class Rows(ScopeCase):
         self.expect(0, "files 3 · defs 3")
 
     def test_s2_one_file_with_code_is_small(self):
-        self.scope("gauges/alarms.py", "gauges/__init__.py")
+        # store.py: its only caller is tests/test_store.py, and tests are not searched for callers
+        self.scope("gauges/store.py", "gauges/__init__.py")
         out = self.expect(1, MSG_SMALL)
-        self.assertIn("files 1 · defs 1", out)
+        self.assertIn("files 1 · defs 1 · callers 0", out)
+
+    def test_s2_one_file_with_a_caller_outside_the_slice_is_not_small(self):
+        # the measured defect: the hand-over slice `gauges/alarms.py`, called by gauges/report.py, was `small`
+        self.scope("gauges/alarms.py")
+        out = self.expect(0, "files 1 · defs 1 · callers 1 · 0 gap(s) · PASS")
+        self.assertNotIn(MSG_SMALL, out)
+        self.assertIn("INFO callers outside the slice (read them in C or A): gauges/report.py\n", out)
+
+    def test_s2_a_call_at_module_level_or_a_def_read_as_a_value_is_a_caller(self):
+        for text in ("from gauges.store import write_alarms\n\nwrite_alarms([], 'out.txt')\n",
+                     "from gauges.store import write_alarms\n\n\ndef keep():\n    return [write_alarms]\n"):
+            with self.subTest(text=text):
+                self.put("pkg/use.py", text)
+                self.scope("gauges/store.py")
+                self.expect(0, "callers 1 · 0 gap(s) · PASS")
+
+    def test_s2_a_caller_file_that_cannot_be_parsed_is_a_gap_not_a_pass(self):
+        self.put("gauges/broken.py", "def (:\n")
+        for entry in ("gauges/store.py", "gauges/alarms.py"):
+            with self.subTest(entry=entry):
+                self.scope(entry)
+                out = self.expect(1, "CALLER  `gauges/broken.py` cannot be parsed")
+                self.assertNotIn(MSG_SMALL, out)
+
+    def test_s2_a_caller_in_a_skipped_folder_or_a_test_is_not_searched(self):
+        for folder in ("pkg/node_modules", "tests"):
+            self.put(f"{folder}/dep.py", "from gauges.store import write_alarms\n\nwrite_alarms([], 'x')\n")
+            self.put(f"{folder}/bad.py", "def (:\n")
+        self.scope("gauges/store.py")
+        self.expect(1, MSG_SMALL)
+
+    def test_s2_two_files_are_not_searched_for_callers(self):
+        self.put("gauges/broken.py", "def (:\n")
+        self.scope("gauges/store.py", "gauges/report.py")
+        out = self.expect(0, 'COUNTS {"files": 2, "defs": 2}\n')
+        self.assertNotIn("INFO", out)
+
+    def test_s7_an_extractor_without_the_call_reader_is_usage(self):
+        old = os.path.join(self.tmp, "old-tools")
+        os.makedirs(old)
+        with open(os.path.join(old, "codewire_extract.py"), "w", encoding="utf-8") as f:
+            f.write("SKIP_DIRS = set()\n\n\ndef defs_with_qualnames(tree):\n    return []\n")
+        self.scope("gauges/alarms.py")
+        self.expect(2, "no by-name call reader", codewire=old)
 
     def test_s2_a_slice_with_no_function_has_nothing_to_inspect(self):
         self.scope("gauges/__init__.py")

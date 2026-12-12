@@ -1,4 +1,4 @@
-"""scope_check.py: R1, the slice in `<run>/scope.md` spans more than one file with code.
+"""scope_check.py: R1, the slice in `<run>/scope.md` plus the files that call into its defs span more than one file with code.
 
   scope_check.py --codewire <folder of codewire_extract.py> --run <run folder, relative>
 
@@ -206,9 +206,8 @@ def scan(run):
     entries, gaps = read_slice(run)
     found, more = gather(entries)
     gaps += more
-    if not gaps and len(found) < 2:
-        text = "small: one file holds code; the method is not used (R1)" if found else "the slice holds no function: nothing to inspect"
-        gaps.append(("SMALL" if found else "SLICE", text))
+    if not gaps and not found:
+        gaps.append(("SLICE", "the slice holds no function: nothing to inspect"))
     return found, gaps
 
 
@@ -218,7 +217,55 @@ def slice_defs(run):
         found, gaps = scan(run)
     except NoSlice as e:
         return [], [("SLICE", str(e))]
-    return [(p, q) for p, qs in found.items() for q in qs], [g for g in gaps if g[0] != "SMALL"]
+    return [(p, q) for p, qs in found.items() for q in qs], gaps
+
+
+def repo_files():
+    """-> ({file: (lines, tree)}, gaps). The closed set searched for callers: every .py file under the top folder of the work
+    tree, walked as a slice folder is (the extractor's SKIP_DIRS and links skipped, no `tests` part). Unparsed is a gap."""
+    parsed, gaps = {}, []
+    for p in folder_files("."):
+        rel = os.path.normpath(p).replace(os.sep, "/")
+        if not counted(rel):
+            continue
+        try:
+            with open(rel, encoding="utf-8-sig") as f:
+                parsed[rel] = ([], ast.parse(f.read()))
+        except (OSError, UnicodeDecodeError, SyntaxError, ValueError):
+            gaps.append(("CALLER", f"`{rel}` cannot be parsed: whether it calls into the slice is unknown"))
+    return parsed, gaps
+
+
+def outside_callers(slice_file):
+    """-> (files other than `slice_file` whose def or module body calls a def of it, gaps), by the extractor's by-name
+    `resolve`; a def read as a value counts as a call, as the extractor counts it."""
+    parsed, gaps = repo_files()
+    defs, top_funcs, classes = cw.index_defs(parsed)
+    scopes = list(defs.values()) + [{"file": f, "qual": "<module>", "fn": t, "cls": None} for f, (_, t) in parsed.items()]
+    callers = set()
+    for info in scopes:
+        if info["file"] == slice_file:
+            continue
+        calls = list(cw.own_calls(info["fn"]))
+        targets = [t for c in calls for t in cw.resolve(c, info, top_funcs, classes, {}, defs)]
+        if not isinstance(info["fn"], ast.Module):
+            targets += [t for r in cw.own_refs(info["fn"], calls) for t in top_funcs.get(r.id, [])]
+        if any(t.startswith(slice_file + "::") for t in targets):
+            callers.add(info["file"])
+    return sorted(callers), gaps
+
+
+def rule_r1(found, counts):
+    """R1: small = one file holds code and no other file calls into its defs. -> gaps; adds `callers` to counts when searched."""
+    if len(found) != 1:
+        return []
+    callers, gaps = outside_callers(next(iter(found)))
+    counts["callers"] = len(callers)
+    if callers:
+        print("INFO callers outside the slice (read them in C or A): " + ", ".join(callers))
+    elif not gaps:
+        gaps.append(("SMALL", "small: one file holds code and no other file calls into it; the method is not used (R1)"))
+    return gaps
 
 
 def main(argv):
@@ -232,11 +279,16 @@ def main(argv):
         check_repo()
         check_run(a.run)
         load_tools(a.codewire, ["codewire_extract"])
+        if not all(hasattr(cw, n) for n in ("index_defs", "own_calls", "own_refs", "resolve")):
+            raise Usage("--codewire: the extractor has no by-name call reader (index_defs, own_calls, own_refs, resolve)")
         found, gaps = scan(a.run)
     except (Usage, NoSlice) as e:
         print(f"scope_check: {e}", file=sys.stderr)
         return 2
-    return emit("scope_check", gaps, {"files": len(found), "defs": sum(len(v) for v in found.values())})
+    counts = {"files": len(found), "defs": sum(len(v) for v in found.values())}
+    if not gaps:
+        gaps = rule_r1(found, counts)
+    return emit("scope_check", gaps, counts)
 
 
 if __name__ == "__main__":
