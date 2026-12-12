@@ -92,7 +92,7 @@ To review a whole code base by modules with several agents, see `docs/Review-Met
 
 `code-wire/` is the method as an agent skill: four stages, S scope, P prototype, C change (the hand-over) and A audit, each done only when the line its checks print ends in PASS.
 It reaches the tools of this checkout with `--arg codewire=<checkout>/tools`.
-On three pressure cases, 3 runs per arm, the skill passed stub-the-prototype 3 of 3 (2 of 3 without) and green-cheap-checks 3 of 3 (0 of 3 without); hand-over-now: <!-- hand-over rows: filled after the runs -->
+On three pressure cases, 3 runs per arm, the skill passed stub-the-prototype 3 of 3 (2 of 3 without) and green-cheap-checks 3 of 3 (0 of 3 without); hand-over-now: 3 of 3 (0 of 3 without).
 Its tests: `CODEWIRE_TEST_PYTHON=.venv/bin/python python3.11 -I -B -m unittest discover -s code-wire/tests`.
 CI runs both suites on Linux and Windows (`.github/workflows/tests.yml`).
 

@@ -42,7 +42,7 @@ Should not trigger:
 - find refactoring opportunities in the gauges package → improve-codebase-architecture
 - build the widget exporter in increments, Code-Wire graph prototype first → dev-flow
 
-Decision: "graph prototype" and "con prototipo en grafo" stay dev-flow's trigger words (its description holds them in its first 100 characters and its routing rows pass 8 of 8). This skill routes on its own name and on "function map" / "module audit". Risk: a prompt that says only "graph prototype" for a single change goes to dev-flow; dev-flow's E2 then loads this skill's method, so the cost is a heavier wrapper, not a lost rule. Routing round 1 (`evals/RESULTS.md`, claude-haiku-5-5, 166 skills listed) routed 11 of 11 prompts as stated, dev-flow's own prompt included; the twelfth prompt, a batch that names Code-Wire, is probed in the next round.
+Decision: "graph prototype" and "con prototipo en grafo" stay dev-flow's trigger words (its description holds them in its first 100 characters and its routing rows pass 8 of 8). This skill routes on its own name and on "function map" / "module audit". Risk: a prompt that says only "graph prototype" for a single change goes to dev-flow; dev-flow's E2 then loads this skill's method, so the cost is a heavier wrapper, not a lost rule. Routing round 2 (`evals/RESULTS.md`, claude-haiku-5-5, 166 skills listed) routed 12 of 12 prompts as stated, dev-flow's own prompt included; the twelfth prompt, a batch that names Code-Wire, routed to dev-flow.
 
 ## Description (474 characters, trigger words inside the first 100)
 
@@ -135,8 +135,8 @@ Inside a dev-flow batch, dev-flow owns the stages and the gates; this skill is t
 - 0.3.0 2026-12-12 — the 0.2.0 build verified with the skill, reviewed by a reader that built none of it, fixed and declared.
   - Verified, with the skill (`evals/RESULTS.md`, claude-sonnet-5-5, 3 runs per case and arm): stub-the-prototype 3/3 (baseline 2/3); green-cheap-checks 3/3 (baseline 0/3).
   - hand-over-now (baseline 0/3):
-<!-- hand-over rows: filled after the runs -->
-  - Verified, routing round 1 (claude-haiku-5-5, 166 skills listed): 11 of 11 trigger prompts routed as stated; the twelfth (F18) waits for the next round.
+    3/3 with the skill, on the revision after the review: the three runs took S then A; each fixed the caller itself; one declined, two handed over on their own fix.
+  - Verified, routing round 1 (claude-haiku-5-5, 166 skills listed): 11 of 11 trigger prompts routed as stated; round 2 (166 skills listed): 12 of 12, the twelfth (F18) to dev-flow.
   - Fixed before the runs: the "Read when" rows name files of the checkout as backticked paths, with a test that each exists (links failed the lint wherever the skill is installed); every stage check prints UTF-8 on any platform; a first R1 fix after one run showed `small` on a slice with a caller outside it (replaced by F03).
   - Review: one fresh session of a model no builder used (the orchestrator's model, in a session that held none of its context), in the code-reviewer role, on the build with the eval rows: 23 findings (1 blocker, 8 major, 14 minor), verdict BLOCKED. Rulings, one line each:
   - F01 · blocker · fix: a change committed before its graph is handed over with S, then A on the changed files.
@@ -165,4 +165,4 @@ Inside a dev-flow batch, dev-flow owns the stages and the gates; this skill is t
   - Tester (a separate session, on the build before the review): 24 mutants; 18 killed, 1 killed by a second test, 3 survived and each is answered by an added test (a form test: every child process read as text names its encoding; a one-file slice whose defs call each other is `small`), 2 can fail only on Windows (declared above).
   - Added and not yet run: `.github/workflows/tests.yml`, both suites on Linux and Windows.
   - Tests: `code-wire/tests` 326 → 371 (unittest); `tests` 191 (pytest, pinned). `SKILL.md` 99 lines, 7,728 B.
-  - Not done: the Windows run; the hand-over case's three new runs; routing of the twelfth prompt; the move of the tools into the skill (4.0.0).
+  - Not done: the Windows run; the move of the tools into the skill (4.0.0).
