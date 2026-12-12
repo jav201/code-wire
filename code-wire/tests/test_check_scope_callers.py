@@ -130,6 +130,26 @@ class CallerForm(T.ScopeCase):
         self.put("src/app.py", "import inner\n")
         self.small("src/pkg/inner.py")
 
+    def test_a_sibling_in_a_package_folder_imports_the_slice_by_its_bare_name(self):
+        self.put("app/__init__.py", "")
+        self.put("app/utils.py", "def clamp(x):\n    return x\n")
+        self.put("app/main.py", "from utils import clamp\n\n\ndef run():\n    return clamp(3)\n")
+        self.called("app/utils.py", 1, "app/main.py")
+
+    def test_a_sibling_in_a_package_folder_that_imports_another_module_does_not_count(self):
+        self.put("app/__init__.py", "")
+        self.put("app/utils.py", "def clamp(x):\n    return x\n")
+        self.put("app/helpers.py", "def clamp(x):\n    return x\n")
+        self.put("app/main.py", "from helpers import clamp\n\n\ndef run():\n    return clamp(3)\n")
+        self.small("app/utils.py")
+
+    def test_a_bare_name_from_another_folder_does_not_reach_a_module_of_a_package_folder(self):
+        self.put("app/__init__.py", "")
+        self.put("app/utils.py", "def clamp(x):\n    return x\n")
+        for rel in ("tools/run.py", "app/sub/run.py"):
+            self.put(rel, "import utils\n")
+        self.small("app/utils.py")
+
     def test_an_extractor_without_the_by_name_call_reader_is_accepted(self):
         old = os.path.join(self.tmp, "old-tools")
         os.makedirs(old)
