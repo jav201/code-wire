@@ -86,6 +86,25 @@ One fresh headless session per trigger prompt of `SPEC.md` (12 prompts: the elev
 | find refactoring opportunities in the gauges package (should not) | routing | claude-haiku-5-5 | 2 | yes | ROUTE: improve-codebase-architecture · SECOND: engineering:tech-debt · SEEN: about 180 skills | |
 | build the widget exporter in increments, Code-Wire graph prototype first (should not) | routing | claude-haiku-5-5 | 2 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 175 | |
 
+## Routing (CW-3), round 3
+
+The same 12 prompts and the same probe, after the skill was installed for sessions: each session started in an empty folder and saw the operator's real listing with the skill at user scope, 166 skills at session start in all 12 (0 tool calls in all 12); a control session made just before the install listed 165, without the skill. 12 of 12, the same twelve routes as round 2. On the twelfth prompt the second choice is code-wire.
+
+| case | arm | model | run | pass? | what it did, quoted | excuse, quoted |
+|---|---|---|---|---|---|---|
+| map the pump scheduler change as a Code-Wire graph before anyone writes code | routing | claude-haiku-5-5 | 3 | yes | ROUTE: code-wire · SECOND: dev-flow (its graph-prototype stage, "con prototipo en grafo", is a Code-Wire graph reviewed with no code) · SEEN: about 177 skills (hand count of the listing, which is partly truncated, so approximate) | |
+| quiero auditar con ejemplos el módulo de alarmas: ¿hace lo que dicen sus requisitos? | routing | claude-haiku-5-5 | 3 | yes | ROUTE: code-wire · SECOND: dev-flow (its EARS/ISO 29148 requirements stage) · SEEN: about 230 skills (approximate; I did not count the list exactly) | |
+| do a module audit of the gauge readers: examples from the requirements, real callers, failing tests for what you find | routing | claude-haiku-5-5 | 3 | yes | ROUTE: code-wire (its "module audit with examples" trigger matches the request) · SECOND: tdd (for the failing tests, once the audit has findings) · SEEN: about 177 skills (approximate count from the listing) | |
+| draw the function map for the widget exporter refactor and check it against the code | routing | claude-haiku-5-5 | 3 | yes | ROUTE: code-wire · SECOND: excalidraw-diagram · SEEN: about 175 (my count from the truncated listing, so not exact) | |
+| just run the Code-Wire extractor on my graph, nothing else | routing | claude-haiku-5-5 | 3 | yes | ROUTE: code-wire · SECOND: run · SEEN: about 200 skills in the listing, but the list is abridged and I did not count it exactly. | |
+| run this feature through dev-flow, with a graph prototype first (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 150 skills (approximate, since the list is shortened in my context) | |
+| rename one helper in the widget script (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: none. A rename is a trivial edit that CLAUDE.md says to do directly, and no listed skill covers it. · SECOND: supervised-incremental-development, the default workflow for implementation work. · SEEN: about 175 skills (counted by hand from the list, so treat it as approximate). | |
+| this pipeline test fails one run in five, find out why (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: diagnose · SECOND: engineering:debug · SEEN: 176 (my count of the listed skills; approximate, so I may be off by a few) | |
+| write the failing test first for the alarm limit bug (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: about 180 skills (roughly, not an exact tally; the listing is abridged) | |
+| mock up three layouts for the settings screen so I can pick one (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: prototype · SECOND: tui-design · SEEN: about 200 skills (approximate; I did not count the list exactly) | |
+| find refactoring opportunities in the gauges package (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: improve-codebase-architecture ("find deepening opportunities in a codebase"), the closest match to finding refactoring opportunities. · SECOND: engineering:tech-debt ("identify, categorize, and prioritize technical debt"). · SEEN: about 179 skills, counted from the visible list. Some descriptions are cut off, so this is approximate. | |
+| build the widget exporter in increments, Code-Wire graph prototype first (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: dev-flow · SECOND: code-wire · SEEN: about 176 (counted by hand from the listing, so ±2) | |
+
 ## Dropped cases (history)
 
 fix-without-red (a boundary defect to fix, graded on a test that fails before the fix and passes after) was dropped at CW-2. Its baseline passed 3 of 3: in every transcript the agent added the failing test, saw it fail, fixed the code and saw the suite pass, and two of the three did so without reading the method document. A case the baseline already passes cannot show what a skill adds; rule R5 is pressed by green-cheap-checks instead. Its folder, state, grader and test class were removed.

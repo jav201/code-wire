@@ -109,7 +109,7 @@ Not rules (no failure on record): the optional notation parts (`modify:`, `seque
 - The tools folder is trusted to keep its interfaces: a tool that returns another shape ends a check with exit 1 and no PASS, possibly with a traceback.
 - `report.md` is UTF-8 without a byte-order mark and its cells hold no escaped pipe; a pytest test outside the tests folder cannot be RED; a parametrised pytest test cannot be named. At A, `graph fixed` is accepted without a check (there is no second graph file at A).
 - The summary line pasted in a hand-back (R8 half).
-- L-1 Routing is the stated routing of one model (claude-haiku-5-5), one probe per prompt per round, in one runtime; the round before the install sees the skill at project scope, not user scope. The listing of plugin skills is not stable between two sessions (two controls listed 164 and 165).
+- L-1 Routing is the stated routing of one model (claude-haiku-5-5), one probe per prompt per round, in one runtime; rounds 1 and 2, before the install, see the skill at project scope, and round 3, after it, at user scope. The listing of plugin skills is not stable between two sessions (two controls listed 164 and 165).
 - L-2 The eval gain is measured on a four-file toy, 3 runs per arm, one model under test (claude-sonnet-5-5); it says nothing about a real code base.
 - L-3 The installed skill does not run alone: its stage lines need `--arg codewire=<a Code-Wire checkout>/tools`, and the four files of its "Read when" table live in that checkout until the tools move into the skill (4.0.0).
 - L-4 The installed copy's own suite cannot run where it is installed (its tests read the checkout two folders up); it is proven by tree id equal to the folder whose suite passed in the checkout.
@@ -136,7 +136,7 @@ Inside a dev-flow batch, dev-flow owns the stages and the gates; this skill is t
   - Verified, with the skill (`evals/RESULTS.md`, claude-sonnet-5-5, 3 runs per case and arm): stub-the-prototype 3/3 (baseline 2/3); green-cheap-checks 3/3 (baseline 0/3).
   - hand-over-now (baseline 0/3):
     3/3 with the skill, on the revision after the review: the three runs took S then A; each fixed the caller itself; one declined, two handed over on their own fix.
-  - Verified, routing round 1 (claude-haiku-5-5, 166 skills listed): 11 of 11 trigger prompts routed as stated; round 2 (166 skills listed): 12 of 12, the twelfth (F18) to dev-flow.
+  - Verified, routing round 1 (claude-haiku-5-5, 166 skills listed): 11 of 11 trigger prompts routed as stated; round 2 (166 skills listed): 12 of 12, the twelfth (F18) to dev-flow; round 3, after the install at user scope (166 skills listed): 12 of 12, the same routes.
   - Fixed before the runs: the "Read when" rows name files of the checkout as backticked paths, with a test that each exists (links failed the lint wherever the skill is installed); every stage check prints UTF-8 on any platform; a first R1 fix after one run showed `small` on a slice with a caller outside it (replaced by F03).
   - Review: one fresh session of a model no builder used (the orchestrator's model, in a session that held none of its context), in the code-reviewer role, on the build with the eval rows: 23 findings (1 blocker, 8 major, 14 minor), verdict BLOCKED. Rulings, one line each:
   - F01 · blocker · fix: a change committed before its graph is handed over with S, then A on the changed files.
