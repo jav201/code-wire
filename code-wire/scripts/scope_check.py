@@ -104,7 +104,7 @@ def emit(script, gaps, counts):
 
 def read_slice(run):
     """-> ([(line number, path)], gaps). Raises NoSlice when no slice is declared."""
-    path = os.path.join(run, "scope.md")
+    path = f"{run}/scope.md"   # printed in the messages below: `/` on every platform
     try:
         with open(path, encoding="utf-8") as f:
             lines = f.read().splitlines()

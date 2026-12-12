@@ -111,7 +111,7 @@ class Rows(TreeCase):
         try:
             with open(name, "wb") as f:
                 f.write(b"x\n")
-        except OSError:
+        except (OSError, UnicodeError):   # UnicodeError: a file system whose names are not bytes
             self.skipTest("this file system refuses a non-UTF-8 name")
         self.expect(1, "git printed a path this check cannot read")
 

@@ -160,7 +160,7 @@ class GateTest(unittest.TestCase):
         with open(path, "rb") as f:
             data = f.read()
         with open(path, "wb") as f:
-            f.write(data.replace(b"\n", b"\r\n"))
+            f.write(data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))   # from either checkout form
         self.assertEqual(pin_mismatches(bad), [])
 
     def test_skill_md_names_exactly_the_stages(self):
