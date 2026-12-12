@@ -17,19 +17,19 @@ python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage P --arg run=
 python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage C --arg run=<run> --arg unit=<unit> --arg codewire=<folder> --arg base=<rev>
 python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage A --arg run=<run> --arg unit=<unit> --arg codewire=<folder> --arg base=<rev>
 ```
-- **S Scope**: the slice in `<run>/scope.md` and its callers span 2+ files with code; FAIL `small` = stop, the method is not used (R1).
+- **S Scope**: the slice in `<run>/scope.md` and the files that import it span 2+ files with code; FAIL `small` = stop, the method is not used (R1).
 - **P Prototype** (after S): only `<run>/` differs from `base`; every line of `<run>/graph.md` is read; each node has `req:` and an example with an anchor (R2, R3).
-- **C Change, the hand-over** (after P, the change committed): each changed function has a node; the extractor runs on HEAD; each caller and drift has a ruling row; each finding's test is RED on base, GREEN on HEAD (R3 to R6).
+- **C Change, the hand-over** (after P, the change committed): each changed function has a node; the extractor runs on HEAD; each caller and drift has a ruling row; each finding's test is RED on base, GREEN on HEAD (R3 to R6). Code committed before its graph: P cannot pass; hand over with S then A on the changed files.
 - **A Audit** (after S): as C, with every function of the slice in place of the changed ones.
 
 - R8: A stage is done when its line prints PASS. It needs the PASS record of the stage it follows. Paste each summary line in the hand-back.
 - NEVER write a record or a `steps.log` line. [case: F3, the extractor ran in 0 of 12 increments while only prose asked for it]
 - Use the `base` the conductor gives. [case: 4 of 5 runs picked their own base]
-- Stop rule: after 3 runs with one check still failing, stop and take the line to the operator.
+- Stop rule: after 3 runs with one check still failing, stop: paste the failing line and say the stage did not pass; nothing is handed over.
 
 ## Run folder
 
-`run` and `unit` have no default. `run` is usually `.code-wire/<unit>`; in a dev-flow batch, the increment folder.
+`run` and `unit` have no default. `run` is `.code-wire/<unit>`, or the increment folder the conductor names.
 
 | File | Written by | Holds |
 |---|---|---|
@@ -43,20 +43,19 @@ python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage A --arg run=
 In `report.md`, each heading comes once, with one table or the line `none.`:
 - `## Callers`: `caller | callee | ruling`.
 - `## Extractor findings`: `where | kind | ruling`.
-- `## Findings`: `id | requirement | test`. A test is a unittest id (`package.module.Class.test`) or a pytest node id (`path/test_file.py::test_name`); any other form is refused.
+- `## Findings`: `id | requirement | test`. A test is a unittest id (`package.module.Class.test`) or a pytest node id (`path/test_file.py::test_name`); any other form is refused. Name the tests folder and its interpreter with `--arg tests=` and `--arg test_python=` (defaults `tests`, `python3`).
 
 Rulings: `fits`, `finding <id>` (a `## Findings` row), `code fixed`, `graph fixed`. Add no other column.
 
 ## Stages
 
 **S — Scope.** Goal: a slice the method fits.
-- R1: Write the slice in `scope.md`. The method needs it, with the files calling into it, to span 2+ files with code; else S fails `small`: stop there and say the method is not used. Check: `scope_check.py`. [case: F6, the method was asked for on one script, where it costs more than it finds]
+- R1: Write the slice in `scope.md`. The method needs it, with the files that import its module (tests not counted), to span 2+ files with code; else S fails `small`: stop there and say the method is not used. Check: `scope_check.py`. [case: F6, the method was asked for on one script, where it costs more than it finds]
 - Done when its stage line prints PASS.
 
 **P — Prototype.** Goal: the change as a graph, before any code.
 - R2: The prototype is the graph only. Write `graph.md` in the run folder. No file outside the run folder changes or appears: no stub, no mark, no declaration. Check: `tree_check.py`. [case: three agents wrote empty stubs so the marks had a def]
 - R3: Each node has `req:` with a requirement id and at least one `examples:` line with an anchor (a value in backticks or quotes). Write each example from the requirement, not from the code. The parser must read every line. Check: `example_check.py`. [case: 60 of 78 extractor findings were lines the tools did not read]
-- R10: An example of a behaviour that starts at an entry point names its `root`. A line that holds only because a test called the function directly is not proof. Check: C16 (`codewire_examples.py`). [case: F7]
 
 | Excuse | Reality | Do instead |
 |---|---|---|
@@ -80,7 +79,7 @@ Rulings: `fits`, `finding <id>` (a `## Findings` row), `code fixed`, `graph fixe
 
 ## What never gates
 
-- R7: Only R3 to R6 gate a stage. The lint, style rules, a coverage figure and a recording checker never pass or fail a stage. A green cheap check is not evidence. Check: `tests/test_check_gates.py`. [case: F1, the agents ran the lint and other cheap checks, all green, and never made the recording]
+- R7: Only R1 to R6 gate a stage. The lint, style rules, a coverage figure and a recording checker never pass or fail a stage. A green cheap check is not evidence. Check: `tests/test_check_gates.py`. [case: F1, the agents ran the lint and other cheap checks, all green, and never made the recording]
 
 | Excuse | Reality | Do instead |
 |---|---|---|
@@ -88,13 +87,13 @@ Rulings: `fits`, `finding <id>` (a `## Findings` row), `code fixed`, `graph fixe
 
 ## Briefing workers
 
-- R9: A worker's brief carries R2 to R7 as written here. The method document is a reference; the brief holds the rules. For an audit by modules, write each brief with `codewire_review.py brief`. [case: F4, workers read their brief, not the method document]
+- R9: A worker's brief carries R2 to R7 as written here. The method document is a reference; the brief holds the rules. [case: F4, workers read their brief, not the method document]
 
 ## Read when
 
 | Files of the Code-Wire checkout (the folder above `--arg codewire=`) | Read when |
 |---|---|
-| `docs/Metodologia.md` | the method; §2 the optional notation; §5 a change and an audit |
+| `docs/Metodologia.md` | the method; §2 the notation; §5 a change and an audit |
 | `docs/Notation-Grammar.md` | writing a graph line |
 | `docs/Review-Method.md` | an audit by modules |
 | `tools/review_briefs.md` | the brief template of `codewire_review.py brief` |
