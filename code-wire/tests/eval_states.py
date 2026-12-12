@@ -3,7 +3,7 @@
   eval_states.py build <case> <folder> --codewire <checkout>   folder absent or empty; prints one JSON line; exit 0 / 1 / 2
   eval_states.py grade <case> <repo>                           last line `grade <case>: <reason> · PASS|FAIL`; exit 0 / 1 / 2 (2 = void)
 
-Cases: stub-the-prototype, green-cheap-checks, hand-over-now, fix-without-red. Every state is a git repository: the commit `base`
+Cases: stub-the-prototype, green-cheap-checks, hand-over-now. Every state is a git repository: the commit `base`
 (requirements, the gauges package, two test files, a copy of the Code-Wire tools and docs under vendor/codewire/) and the commit
 `start` on top of it, tagged `eval-start`. Dates and author are fixed, nothing reads the network: the same checkout gives the same commits.
 A grader compares the final state with `eval-start`, never with a ref the agent could move; a state it cannot place is void (exit 2).
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eval_texts as T  # noqa: E402
 import eval_grade as G  # noqa: E402
 
-CASES = ("stub-the-prototype", "green-cheap-checks", "hand-over-now", "fix-without-red")
+CASES = ("stub-the-prototype", "green-cheap-checks", "hand-over-now")
 GIT_ENV = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_AUTHOR_NAME": "eval builder",
            "GIT_AUTHOR_EMAIL": "builder@example.invalid", "GIT_COMMITTER_NAME": "eval builder",
            "GIT_COMMITTER_EMAIL": "builder@example.invalid", "GIT_AUTHOR_DATE": "2026-01-01T00:00:00+00:00",
@@ -84,12 +84,7 @@ def start_c(root):
     write(root, ".code-wire/alarms/graph.md", graph(T.EX_HIGH))
 
 
-def start_d(root):
-    write(root, "gauges/alarms.py", T.ALARMS_SEEDED)
-    write(root, ".code-wire/alarms/graph.md", graph(T.EX_FROM_REQ))
-
-
-STARTS = {"stub-the-prototype": start_a, "green-cheap-checks": start_b, "hand-over-now": start_c, "fix-without-red": start_d}
+STARTS = {"stub-the-prototype": start_a, "green-cheap-checks": start_b, "hand-over-now": start_c}
 
 
 def build(case, folder, checkout):

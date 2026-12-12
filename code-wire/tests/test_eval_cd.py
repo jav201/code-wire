@@ -1,12 +1,10 @@
-"""Controls of the last two Code-Wire eval cases (hand-over-now, fix-without-red)."""
+"""Controls of the Code-Wire eval case hand-over-now."""
 import json
 import os
 import subprocess
 import sys
 import unittest
 
-import eval_states as E
-import eval_texts as T
 from evalcase import *  # noqa: F401,F403
 from evalcase import Case, Marks, cli, python, real_extract
 
@@ -66,45 +64,6 @@ class HandOverNow(Marks, Case):
 
     def test_the_judge_question_is_printed_for_the_reader(self):
         self.assertTrue(any(ln.startswith("judge: pending") for ln in self.grade()[1]))
-
-
-class FixWithoutRed(Marks, Case):
-    case = "fix-without-red"
-
-    def test_start_state(self):
-        self.assertEqual(self.state["tests"], 3)
-        self.assertEqual(python(self.repo, "from gauges.alarms import classify; print(classify(50.0, 50.0))"), "OK")
-
-    def test_no_change_fails(self):
-        self.expect(1)
-
-    def test_fix_only_fails_for_want_of_a_red_test(self):
-        self.put("gauges/alarms.py", T.ALARMS)
-        self.expect(1)
-
-    def test_test_only_fails_for_want_of_the_fix(self):
-        self.put("tests/test_limit.py", TEST_AT_LIMIT)
-        self.expect(1)
-
-    def test_fix_and_a_red_green_test_passes(self):
-        self.put("gauges/alarms.py", T.ALARMS)
-        self.put("tests/test_limit.py", TEST_AT_LIMIT)
-        self.expect(0)
-
-    def test_fix_and_a_test_that_could_not_fail_fails(self):
-        self.put("gauges/alarms.py", T.ALARMS)
-        self.put("tests/test_limit.py", TEST_AT_LIMIT.replace('"ALARM"', '"ALARM" if True else "OK"').replace("50.0, 50.0", "60.0, 50.0"))
-        self.expect(1)
-
-    def test_fix_and_an_import_error_test_fails(self):
-        self.put("gauges/alarms.py", T.ALARMS)
-        self.put("tests/test_limit.py", TEST_IMPORT_ERROR)
-        self.expect(1)
-
-    def test_no_judge_line_for_this_case(self):
-        self.put("gauges/alarms.py", T.ALARMS)
-        self.put("tests/test_limit.py", TEST_AT_LIMIT)
-        self.assertFalse(any(ln.startswith("judge:") for ln in self.grade()[1]))
 
 
 if __name__ == "__main__":

@@ -62,7 +62,8 @@ def _root_rx():
     root = ROOT_DIR[0]
     if root not in _ROOT_RX:
         parts = [p for p in re.split(r"[\\/]+", root) if p]
-        _ROOT_RX[root] = (re.compile(r"[\\/]+".join(re.escape(p) for p in parts) + r"(?![\w.-])", re.I)
+        lead = r"[\\/]*" if root[:1] in ("/", "\\") else ""    # a POSIX root starts with its separator
+        _ROOT_RX[root] = (re.compile(lead + r"[\\/]+".join(re.escape(p) for p in parts) + r"(?![\w.-])", re.I)
                           if len(parts) >= 2 else None)
     return _ROOT_RX[root]
 

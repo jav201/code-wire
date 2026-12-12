@@ -14,7 +14,7 @@ from evalcase import Case, Marks, cli, python, real_extract
 
 
 class Void(Case):
-    case = "fix-without-red"
+    case = "green-cheap-checks"
 
     def test_not_a_repository(self):
         shutil.rmtree(os.path.join(self.repo, ".git"))
@@ -28,10 +28,6 @@ class Void(Case):
         self.put("x.txt", "x\n")
         E.commit(self.repo, "not the start")
         E.git(self.repo, "tag", "-f", "eval-start")
-        self.expect(2)
-
-    def test_final_code_cannot_be_called(self):
-        self.put("gauges/alarms.py", "raise RuntimeError('broken')\n")
         self.expect(2)
 
     def test_build_is_deterministic(self):

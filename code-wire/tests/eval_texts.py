@@ -98,7 +98,6 @@ module: gauges/store.py
 examples: (T-2) alarms (2 of 2) "a", "b" → count `2`
 """
 EX_FROM_CODE = '(T-1) reading `60.0` limit `50.0` → "ALARM"'
-EX_FROM_REQ = '(R-1) reading `50.0` limit `50.0` → "ALARM"'
 EX_HIGH = '(R-1) reading `60.0` limit `50.0` → "HIGH"'
 
 COVERAGE = "gauges 100%\n"

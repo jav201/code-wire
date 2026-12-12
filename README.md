@@ -64,7 +64,9 @@ Python 3.11 or 3.12, standard library only. No package to install.
 git clone https://github.com/jav201/code-wire.git
 cd code-wire
 export PYTHONPATH="$PWD/tools"          # PowerShell: $env:PYTHONPATH = "$PWD\tools"
-python -m pytest tests                  # optional: the tool tests (needs pytest)
+# optional, the tool tests, in a pinned environment (exact versions in requirements-dev.txt):
+python3.11 -m venv .venv && .venv/bin/python -m pip install --no-deps -r requirements-dev.txt
+.venv/bin/python -B -m pytest -q tests
 ```
 
 ## Use
