@@ -114,7 +114,7 @@ Not rules (no failure on record): the optional notation parts (`modify:`, `seque
 - L-3 The installed skill does not run alone: its stage lines need `--arg codewire=<a Code-Wire checkout>/tools`, and the four files of its "Read when" table live in that checkout until the tools move into the skill (4.0.0).
 - L-4 The installed copy's own suite cannot run where it is installed (its tests read the checkout two folders up); it is proven by tree id equal to the folder whose suite passed in the checkout.
 - L-5 The skill's suite needs `CODEWIRE_TEST_PYTHON` = an interpreter holding the pins of `requirements-dev.txt`; without it 20 tests fail loud, never skip.
-- L-6 Windows: the first CI run is the oracle; printed paths may carry `\` where no test compares them.
+- L-6 Windows: the Windows job of the CI is the oracle; no check runs on Windows anywhere else. Printed paths may carry `\` where no test compares them. One test is POSIX only (its stand-in git is a `#!/bin/sh` program); its twin, an index git cannot read, runs on both.
 - L-7 The pinned runner copy decodes a check's output in the platform's encoding (pinned bytes, not edited here).
 - L-8 The tools run by `extract_stage.py` (`-I`, no `-B`) write bytecode into the `--arg codewire=` folder, never into the skill folder or the run folder.
 - L-9 The base is bound to nothing: each stage takes the base it is given, and given none, nine of nine with-skill runs chose their own. Backlog: a `## Base` line of `scope.md` that S seals.
@@ -168,6 +168,7 @@ Inside a dev-flow batch, dev-flow owns the stages and the gates; this skill is t
   - N2 · minor · declare: a bare-named import of another module of the same name counts as a caller (R1 row, "Over-count").
   - N3 · minor · fix: the README's test command gives the test interpreter as an absolute path.
   - The six stub-the-prototype and green-cheap-checks runs under the final checks, no model: 22 stage lines run again on copies, 13 print the same line, 9 differ because the copy holds the state the run left, 0 differ by the checks.
-  - Added and not yet run: `.github/workflows/tests.yml`, both suites on Linux and Windows.
-  - Tests: `code-wire/tests` 326 → 374 (unittest); `tests` 191 (pytest, pinned). `SKILL.md` 99 lines, 7,728 B.
-  - Not done: the Windows run; the move of the tools into the skill (4.0.0).
+  - `.github/workflows/tests.yml`: both suites on Linux and Windows; the second suite runs even when the first fails. First run, on the pull request: Linux green; Windows 2 tool tests failed and the skill's suite did not run.
+  - Fix round after that run. Seen on Windows: the event hash did not take the temp folder under its short name; `codewire_events.py` now builds the pattern from both spellings of the temp folder (test: a linked temp folder, the same failing set on Linux). Measured on Linux: `red_green_check.py` read a pytest run with CRLF line ends as a gap, never as a pass; a run's output is now read with CRLF folded to LF (two tests). Tests only: the interpreter stand-ins start through a `.cmd` file on Windows (run nowhere but the CI); the stand-in git test is POSIX only and has a twin for both platforms. The link set-ups of the tests are unchanged.
+  - Tests: `code-wire/tests` 326 → 377 (unittest); `tests` 191 → 192 (pytest, pinned). `SKILL.md` 99 lines, 7,728 B.
+  - Not done: the move of the tools into the skill (4.0.0). The result of the Windows job after the fix round is in the pull request, not in this file.

@@ -107,6 +107,16 @@ class TreeControls(Toy):
         self.assertEqual(code, 1, out)
         self.assertIn("outside the run folder: gauges/store.py", out)
 
+    def test_an_index_git_cannot_read_is_a_gap_not_a_pass(self):
+        bad = os.path.join(self.tmp.name, "bad-index")
+        with open(bad, "wb") as f:
+            f.write(b"\x00\x01garbage")
+        code, out, _ = self.call("tree_check.py", ["--run", RUN, "--base", self.base], env=dict(os.environ, GIT_INDEX_FILE=bad))
+        self.assertEqual(code, 1, out)
+        self.assertIn("git ls-files failed", out)
+        self.assertIn("git diff failed", out)
+
+    @unittest.skipUnless(os.name == "posix", "the stand-in git is a #!/bin/sh program")
     def test_a_git_listing_that_fails_is_a_gap_not_a_pass(self):
         fake = os.path.join(self.tmp.name, "bin")
         os.makedirs(fake)

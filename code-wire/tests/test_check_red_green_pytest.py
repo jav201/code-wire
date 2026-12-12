@@ -6,7 +6,6 @@ under the interpreter named by the environment variable CODEWIRE_TEST_PYTHON, wh
 a missing or unusable value FAILS the real-run tests, they never skip.
 """
 import os
-import stat
 import sys
 import unittest
 
@@ -34,20 +33,16 @@ class Readings(Repo, unittest.TestCase):
         self.head({"tests/test_limit_pt.py": TEST_FUNC})
         self.report(report(found=findings(("F-1", "tests/test_a.py::test_x"))))
 
-    def pair(self, base_text, head_text):
-        py = self.stand_in(name="py")
+    def pair(self, base_text, head_text, crlf=False):
         for tree, text in (("base", base_text), ("head", head_text)):
-            with open(os.path.join(self.tmp, f"out-{tree}.txt"), "w", encoding="utf-8") as f:
-                f.write(text)
-        with open(py, "w", encoding="utf-8") as f:
-            f.write(f"#!{sys.executable}\nimport os, sys\nhere = os.path.dirname(os.path.abspath(__file__))\n"
-                    "sys.stdout.write(open(os.path.join(here, 'out-' + os.path.basename(os.getcwd()) + '.txt')).read() "
-                    "if sys.argv[1:2] != ['-c'] else '')\n")
-        os.chmod(py, os.stat(py).st_mode | stat.S_IXUSR)
-        return py
+            with open(os.path.join(self.tmp, f"out-{tree}.txt"), "w", encoding="utf-8", newline="") as f:
+                f.write(text.replace("\n", "\r\n") if crlf else text)
+        return self.stand_in(name="py", body="import os, sys\nhere = os.path.dirname(os.path.abspath(__file__))\n"
+                             "sys.stdout.buffer.write(open(os.path.join(here, 'out-' + os.path.basename(os.getcwd()) + '.txt'), 'rb').read() "
+                             "if sys.argv[1:2] != ['-c'] else b'')\n")
 
-    def run_pair(self, base_text, head_text, code, said=None):
-        self.expect(code, said, python=self.pair(base_text, head_text))
+    def run_pair(self, base_text, head_text, code, said=None, crlf=False):
+        self.expect(code, said, python=self.pair(base_text, head_text, crlf))
 
     def test_green_and_red_exactly_read_passes(self):
         self.run_pair(RED_NAMED, GREEN, 0)
@@ -105,6 +100,12 @@ class Readings(Repo, unittest.TestCase):
 
     def test_red_on_head_is_not_green(self):
         self.run_pair(RED_NAMED, RED_NAMED, 1, "not GREEN on HEAD")
+
+    def test_crlf_line_ends_read_like_lf_ones(self):
+        self.run_pair(RED_NAMED, GREEN, 0, crlf=True)
+
+    def test_crlf_errors_banner_is_still_told_apart(self):
+        self.run_pair(RED_NAMED + "=== ERRORS ===\n1 failed in 0.03s\n", GREEN, 1, "ERRORS section (an error is not RED)", crlf=True)
 
     def test_trailing_blank_lines_do_not_hide_the_last_line(self):
         self.run_pair(RED_NAMED + "\n\n", GREEN + "\n", 0)

@@ -58,12 +58,19 @@ class Repo:
     def report(self, text):
         E.write(self.repo, f"{RUN}/report.md", text)
 
-    def stand_in(self, text="done\n", name="py"):
+    def stand_in(self, text="done\n", name="py", body=None):
+        program = body if body is not None else f"import sys\nsys.stdout.write({text!r})\n"
         path = os.path.join(self.tmp, name)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(f"#!{sys.executable}\nimport sys\nsys.stdout.write({text!r})\n")
-        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
-        return path
+        if os.name != "nt":
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"#!{sys.executable}\n{program}")
+            os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+            return path
+        with open(path + ".py", "w", encoding="utf-8") as f:
+            f.write(program)
+        with open(path + ".cmd", "w", encoding="utf-8") as f:
+            f.write(f'@"{sys.executable}" "{os.path.abspath(path + ".py")}" %*\n')
+        return path + ".cmd"
 
     def check(self, stage="C", run=RUN, base=None, tests="tests", python=None, extra=(), cwd=None, env=None):
         argv = [sys.executable, "-I", "-B", SCRIPT, "--stage", stage, "--run", run, "--base", base or self.base,

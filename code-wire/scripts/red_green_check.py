@@ -147,7 +147,7 @@ def run_test(python, tree, form, test_id):
         return "gap", f"the test run timed out after {TIMEOUT} s"
     except OSError as e:
         return "gap", f"the test run could not start: {e}"
-    return READERS[form](p.stdout.decode("utf-8", "replace"), test_id)
+    return READERS[form](p.stdout.decode("utf-8", "replace").replace("\r\n", "\n"), test_id)
 
 
 def export(sha, dest):
