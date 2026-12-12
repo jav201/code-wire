@@ -181,7 +181,7 @@ class GateTest(unittest.TestCase):
     def test_runner_lists_the_four_stages(self):
         """checks.json loads in the runner: S 1 check, P 2, C 4, A 4."""
         proc = subprocess.run([sys.executable, "-I", "-B", os.path.join(SKILL, "scripts", "run_checks.py"),
-                               "--skill", SKILL, "--list"], capture_output=True, text=True,
+                               "--skill", SKILL, "--list"], capture_output=True, text=True, encoding="utf-8",
                               stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         got = re.findall(r"(?m)^(\S+)\t(\S+)\t(\d+) check\(s\)$", proc.stdout)
@@ -199,12 +199,8 @@ def read_when_paths(text: str) -> list:
     if "## Read when" not in lines:
         raise ValueError("no '## Read when' section")
     at = lines.index("## Read when") + 1
-    while at < len(lines) and not lines[at].strip():
-        at += 1
-    table = []
-    while at < len(lines) and lines[at].startswith("|"):
-        table.append(lines[at])
-        at += 1
+    end = next((i for i in range(at, len(lines)) if lines[i].startswith("#")), len(lines))
+    table = [ln for ln in lines[at:end] if ln.startswith("|")]
     if len(table) < 3 or not re.fullmatch(r"\|(-+\|)+", table[1]):
         raise ValueError("the '## Read when' section holds no table with rows")
     paths = []
@@ -236,6 +232,19 @@ class ReadWhenPathsTest(unittest.TestCase):
         text = ("## Read when\n\n| File | Read when |\n|---|---|\n"
                 "| `docs/Metodologia.md` | the method |\n| `docs/Missing.md` | widgets |\n")
         self.assertEqual(missing_paths(CHECKOUT, read_when_paths(text)), ["docs/Missing.md"])
+
+    def test_a_row_after_a_blank_line_is_read(self):
+        """Control: rows after a blank line are read up to the next heading; a row past it is not."""
+        text = ("## Read when\n\n| File | Read when |\n|---|---|\n| `docs/Metodologia.md` | the method |\n\n"
+                "| `docs/Missing.md` | widgets |\n| `docs/Other.md` | gauges |\n\n## Next\n\n| `docs/Late.md` | x |\n")
+        self.assertEqual(read_when_paths(text), ["docs/Metodologia.md", "docs/Missing.md", "docs/Other.md"])
+        self.assertEqual(missing_paths(CHECKOUT, read_when_paths(text)), ["docs/Missing.md", "docs/Other.md"])
+
+    def test_a_row_after_a_blank_line_leaving_the_checkout_is_refused(self):
+        text = ("## Read when\n\n| File | Read when |\n|---|---|\n| `docs/Metodologia.md` | the method |\n\n"
+                "| `docs/Missing.md` | widgets |\n| `../../outside.md` | x |\n")
+        with self.assertRaises(ValueError):
+            read_when_paths(text)
 
     def test_a_row_outside_the_closed_form_is_refused(self):
         """Control: a link row, a path leaving the checkout, an empty table or no section is refused, never passed."""

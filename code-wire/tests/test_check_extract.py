@@ -61,7 +61,7 @@ class Toy(unittest.TestCase):
     def run_stage(self, stage="C", codewire=TOOLS, run=RUN, extra=()):
         env = dict(os.environ, TMPDIR=self.scratch)
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--stage", stage, "--codewire", codewire, "--run", run, *extra],
-                           cwd=self.root, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env)
+                           cwd=self.root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, env=env)
         return p.returncode, p.stdout, p.stderr
 
     def commit(self, message="change"):
@@ -93,7 +93,7 @@ class PassTest(Toy):
 
     def test_x1_git_status_lists_nothing_outside_the_run_folder(self):
         self.run_stage()
-        status = subprocess.run(["git", "status", "-s"], cwd=self.root, capture_output=True, text=True).stdout
+        status = subprocess.run(["git", "status", "-s"], cwd=self.root, capture_output=True, text=True, encoding="utf-8").stdout
         self.assertEqual([l[3:] for l in status.splitlines()], [RUN + "/extract/"])
 
     def test_x1_at_stage_a_graph_after_is_not_needed(self):
@@ -267,7 +267,7 @@ class UsageTest(Toy):
         shutil.copytree(os.path.join(self.root, ".code-wire"), os.path.join(plain, ".code-wire"))
         shutil.copytree(os.path.join(self.root, "vendor"), os.path.join(plain, "vendor"))
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--stage", "C", "--codewire", TOOLS, "--run", RUN], cwd=plain,
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2)
         self.assertFalse(os.path.exists(os.path.join(plain, RUN, "extract")))
 
@@ -277,7 +277,7 @@ class UsageTest(Toy):
         shutil.copytree(os.path.join(self.root, ".code-wire"), os.path.join(sub, ".code-wire"))
         self.commit()
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--stage", "C", "--codewire", os.path.join("..", TOOLS), "--run", RUN],
-                           cwd=sub, capture_output=True, text=True)
+                           cwd=sub, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
 

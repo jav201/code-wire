@@ -47,7 +47,7 @@ class Toy(unittest.TestCase):
 
     def call(self, script, args, env=None):
         p = subprocess.run([sys.executable, "-I", "-B", os.path.join(SCRIPTS, script), *args], cwd=self.root, capture_output=True,
-                           text=True, stdin=subprocess.DEVNULL, env=env)
+                           text=True, encoding="utf-8", stdin=subprocess.DEVNULL, env=env)
         self.assertNotIn("Traceback", p.stderr + p.stdout, "a traceback is a defect")
         return p.returncode, p.stdout, p.stderr
 

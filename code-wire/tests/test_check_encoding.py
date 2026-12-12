@@ -82,6 +82,67 @@ class Form(unittest.TestCase):
         self.assertFalse(has_form(src))
 
 
+STARTERS = {"run", "check_output", "Popen", "call", "check_call"}
+
+
+def unnamed_readers(src, rel):
+    """file:line of each child-starting call that asks for text without `encoding=`; a call it cannot place is listed too."""
+    out = []
+    for n in ast.walk(ast.parse(src)):
+        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in STARTERS
+                and isinstance(n.func.value, ast.Name) and n.func.value.id == "subprocess"):
+            continue
+        keys = {k.arg: k.value for k in n.keywords}
+        if None in keys:
+            out.append(f"{rel}:{n.lineno} keywords built dynamically (**)")
+            continue
+        asked = [keys[k] for k in ("text", "universal_newlines") if k in keys]
+        if not asked or all(isinstance(v, ast.Constant) and v.value is False for v in asked):
+            continue
+        if not all(isinstance(v, ast.Constant) for v in asked):
+            out.append(f"{rel}:{n.lineno} text asked by a value it cannot read")
+        elif "encoding" not in keys:
+            out.append(f"{rel}:{n.lineno} text=True without encoding=")
+        elif not (isinstance(keys["encoding"], ast.Constant) and keys["encoding"].value == "utf-8"):
+            out.append(f"{rel}:{n.lineno} encoding is not the literal 'utf-8'")
+    return out
+
+
+def readers_in_tests():
+    tests = os.path.join(ROOT, "tests")
+    out = []
+    for name in sorted(os.listdir(tests)):
+        if name.endswith(".py"):
+            with open(os.path.join(tests, name), encoding="utf-8") as f:
+                out += unnamed_readers(f.read(), f"tests/{name}")
+    return out
+
+
+class Readers(unittest.TestCase):
+    """The checks print UTF-8; a test reader with text=True and no encoding= decodes with the platform code page."""
+
+    def test_every_text_reader_of_a_child_names_utf8(self):
+        self.maxDiff = None
+        self.assertEqual(readers_in_tests(), [], "child reader without encoding='utf-8'")
+
+    def test_control_a_reader_without_encoding_is_named_by_line(self):
+        src = "import subprocess\nx = 1\nsubprocess.run(['a'], capture_output=True, text=True)\n"
+        self.assertEqual(unnamed_readers(src, "f.py"), ["f.py:3 text=True without encoding="])
+
+    def test_control_universal_newlines_and_popen_count(self):
+        src = "import subprocess\nsubprocess.Popen(['a'], universal_newlines=True)\nsubprocess.check_output(['a'], text=True)\n"
+        self.assertEqual(len(unnamed_readers(src, "f.py")), 2)
+
+    def test_control_a_call_it_cannot_place_fails(self):
+        src = "import subprocess\nsubprocess.run(['a'], **kw)\nsubprocess.run(['a'], text=flag)\n"
+        self.assertEqual(len(unnamed_readers(src, "f.py")), 2)
+
+    def test_control_bytes_and_named_readers_pass(self):
+        src = ("import subprocess\nsubprocess.run(['a'], capture_output=True)\n"
+               "subprocess.run(['a'], text=True, encoding='utf-8')\nsubprocess.run(['a'], text=False)\n")
+        self.assertEqual(unnamed_readers(src, "f.py"), [])
+
+
 class Child(unittest.TestCase):
     """Case 9: the child is not isolated (no -I) and its code page is cp1252; a gap line holds the middle dot."""
 

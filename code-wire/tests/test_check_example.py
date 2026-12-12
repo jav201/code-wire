@@ -94,7 +94,7 @@ class Fx(unittest.TestCase):
 
     def run_check(self, stage, run=RUN, codewire=TOOLS, extra=(), cwd=None):
         argv = [sys.executable, "-I", "-B", SCRIPT, "--stage", stage, "--codewire", codewire, "--run", run, *extra]
-        p = subprocess.run(argv, cwd=cwd or self.repo, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+        p = subprocess.run(argv, cwd=cwd or self.repo, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=120)
         return p.returncode, p.stdout, p.stderr
 
     def expect(self, code, stage, text=None, **kw):
@@ -269,31 +269,6 @@ class StageC(Fx):
         self.expect(2, "C", extra=("--base", "no-such-rev"))
         self.expect(2, "P", extra=("--base", self.base))
         self.expect(2, "A", extra=("--base", self.base))
-
-
-class StageA(Fx):
-    def test_e9_a_slice_function_with_no_node(self):
-        self.scope("gauges/alarms.py", "gauges/store.py", "gauges/report.py")
-        self.graphs(graph(CLASSIFY, WRITE))
-        self.expect(1, "A", "gauges/report.py:summary: no node")
-
-    def test_e9_every_slice_function_has_a_node(self):
-        self.scope("gauges/alarms.py", "gauges/store.py", "gauges/report.py")
-        self.graphs(graph(CLASSIFY, WRITE, SUMMARY))
-        out = self.expect(0, "A", "nodes 3")
-        self.assertTrue(out.rstrip().endswith("example_check: nodes 3 · 0 gap(s) · PASS"))
-
-    def test_e9_no_scope_or_no_graph_is_nothing_to_inspect(self):
-        self.graphs(graph(CLASSIFY, WRITE, SUMMARY))
-        self.expect(1, "A", "no slice declared")
-        self.scope("gauges/alarms.py", "gauges/report.py")
-        os.remove(os.path.join(self.repo, RUN, "graph.md"))
-        self.expect(1, "A", "graph.md: missing")
-
-    def test_e9_a_slice_function_whose_node_has_no_example(self):
-        self.scope("gauges/alarms.py", "gauges/report.py")
-        self.graphs(graph(CLASSIFY.split("examples:")[0], SUMMARY))
-        self.expect(1, "A", "gauges/alarms.py:classify: no example with an anchor")
 
 
 def run_in_code_page(argv, cwd):

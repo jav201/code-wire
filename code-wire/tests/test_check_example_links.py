@@ -36,7 +36,7 @@ class Links(unittest.TestCase):
 
     def check(self, stage="P"):
         argv = [sys.executable, "-I", "-B", SCRIPT, "--stage", stage, "--codewire", "vendor/codewire/tools", "--run", RUN]
-        p = subprocess.run(argv, cwd=self.repo, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+        p = subprocess.run(argv, cwd=self.repo, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=120)
         self.assertNotIn("Traceback", p.stderr)
         return p.returncode, p.stdout + p.stderr
 

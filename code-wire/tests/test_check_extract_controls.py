@@ -48,7 +48,7 @@ class Toy(unittest.TestCase):
     def stage(self, codewire=TOOLS):
         env = dict(os.environ, TMPDIR=self.scratch)
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--stage", "C", "--codewire", codewire, "--run", RUN], cwd=self.root,
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env)
+                           capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, env=env)
         return p.returncode, p.stdout, p.stderr
 
     def stand_in(self, body):

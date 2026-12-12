@@ -50,7 +50,7 @@ class Toy(unittest.TestCase):
 
     def call(self, *args, codewire=TOOLS):
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--codewire", codewire, "--run", RUN, *args], cwd=self.root,
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL)
         return p.returncode, p.stdout, p.stderr
 
     def stage_c(self, **kw):

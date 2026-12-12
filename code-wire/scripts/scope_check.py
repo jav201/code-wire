@@ -1,9 +1,9 @@
-"""scope_check.py: R1, the slice in `<run>/scope.md` plus the files that call into its defs span more than one file with code.
+"""scope_check.py: R1, the slice in `<run>/scope.md` plus the files that import it span more than one file with code.
 
   scope_check.py --codewire <folder of codewire_extract.py> --run <run folder, relative>
-
 Input: exactly one line `## Slice`; under it only blank lines and `- `path`` lines (a .py file or a folder).
 Exit 0 pass, 1 gaps, 2 usage. This module also holds what the sibling checks share: Usage, git, check_*, emit.
+A one-file slice is searched for callers: a counted file that imports the slice file's module is one (rules: scope_callers.py).
 """
 import argparse
 import ast
@@ -13,6 +13,9 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scope_callers as sc_callers  # noqa: E402
 
 ENTRY = re.compile(r"^- `([^`]+)`$")
 cw = None
@@ -51,12 +54,9 @@ def check_run(run):
     parts = run.split("/")
     if os.path.isabs(run) or "\\" in run or any(p in ("", ".", "..") for p in parts):
         raise Usage("--run must be a relative folder: no .., empty part, backslash or absolute path")
-    here = ""
-    for p in parts:
-        here = os.path.join(here, p)
-        if os.path.islink(here):
-            raise Usage("--run goes through a symbolic link")
-    if not os.path.isdir(here):
+    if any(os.path.islink("/".join(parts[:i])) for i in range(1, len(parts) + 1)):
+        raise Usage("--run goes through a symbolic link")
+    if not os.path.isdir(run):
         raise Usage("--run is not a folder")
     for name in RUN_NAMES:
         if os.path.islink(os.path.join(run, name)):
@@ -137,16 +137,11 @@ def entry_fault(entry):
         return "is not a relative path without .., empty parts or backslash"
     if any(c in entry for c in "*?["):
         return "holds a glob character"
-    here = ""
-    for p in parts:
-        here = os.path.join(here, p)
-        if os.path.islink(here):
-            return "goes through a symbolic link"
+    if any(os.path.islink("/".join(parts[:i])) for i in range(1, len(parts) + 1)):
+        return "goes through a symbolic link"
     if not os.path.exists(entry):
         return "does not exist"
-    if os.path.isfile(entry) and not entry.endswith(".py"):
-        return "is not a .py file or a folder"
-    if not os.path.isfile(entry) and not os.path.isdir(entry):
+    if not (os.path.isdir(entry) or (os.path.isfile(entry) and entry.endswith(".py"))):
         return "is not a .py file or a folder"
     return None
 
@@ -162,24 +157,26 @@ def folder_files(folder):
     return out
 
 
-def counted(path):
-    return "tests" not in path.split("/")
-
-
 def entry_files(entry):
     """-> (files to count, fault or None)."""
     if os.path.isfile(entry):
-        return ([entry], None) if counted(entry) else ([], "is a test file: tests are not counted")
-    files = [p for p in folder_files(entry) if counted(p)]
+        return ([entry], None) if "tests" not in entry.split("/") else ([], "is a test file: tests are not counted")
+    files = [p for p in folder_files(entry) if "tests" not in p.split("/")]
     return (files, None) if files else ([], "holds no counted file")
+
+
+def parse(path):
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return ast.parse(f.read())
+    except (OSError, UnicodeDecodeError, SyntaxError, ValueError):
+        return None
 
 
 def file_defs(path):
     """-> (qualnames of the defs, fault or None); a def inside another def is not counted."""
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            tree = ast.parse(f.read())
-    except (OSError, UnicodeDecodeError, SyntaxError, ValueError):
+    tree = parse(path)
+    if tree is None:
         return [], "cannot be parsed"
     return [q for q, _, _ in cw.defs_with_qualnames(tree) if "<locals>" not in q], None
 
@@ -220,39 +217,10 @@ def slice_defs(run):
     return [(p, q) for p, qs in found.items() for q in qs], gaps
 
 
-def repo_files():
-    """-> ({file: (lines, tree)}, gaps). The closed set searched for callers: every .py file under the top folder of the work
-    tree, walked as a slice folder is (the extractor's SKIP_DIRS and links skipped, no `tests` part). Unparsed is a gap."""
-    parsed, gaps = {}, []
-    for p in folder_files("."):
-        rel = os.path.normpath(p).replace(os.sep, "/")
-        if not counted(rel):
-            continue
-        try:
-            with open(rel, encoding="utf-8-sig") as f:
-                parsed[rel] = ([], ast.parse(f.read()))
-        except (OSError, UnicodeDecodeError, SyntaxError, ValueError):
-            gaps.append(("CALLER", f"`{rel}` cannot be parsed: whether it calls into the slice is unknown"))
-    return parsed, gaps
-
-
 def outside_callers(slice_file):
-    """-> (files other than `slice_file` whose def or module body calls a def of it, gaps), by the extractor's by-name
-    `resolve`; a def read as a value counts as a call, as the extractor counts it."""
-    parsed, gaps = repo_files()
-    defs, top_funcs, classes = cw.index_defs(parsed)
-    scopes = list(defs.values()) + [{"file": f, "qual": "<module>", "fn": t, "cls": None} for f, (_, t) in parsed.items()]
-    callers = set()
-    for info in scopes:
-        if info["file"] == slice_file:
-            continue
-        calls = list(cw.own_calls(info["fn"]))
-        targets = [t for c in calls for t in cw.resolve(c, info, top_funcs, classes, {}, defs)]
-        if not isinstance(info["fn"], ast.Module):
-            targets += [t for r in cw.own_refs(info["fn"], calls) for t in top_funcs.get(r.id, [])]
-        if any(t.startswith(slice_file + "::") for t in targets):
-            callers.add(info["file"])
-    return sorted(callers), gaps
+    """-> (the counted files that import `slice_file`'s module, gaps); no call is resolved. Rules: scope_callers.py."""
+    paths = [os.path.normpath(p).replace(os.sep, "/") for p in folder_files(".")]
+    return sc_callers.callers(slice_file, paths, parse)
 
 
 def rule_r1(found, counts):
@@ -279,8 +247,6 @@ def main(argv):
         check_repo()
         check_run(a.run)
         load_tools(a.codewire, ["codewire_extract"])
-        if not all(hasattr(cw, n) for n in ("index_defs", "own_calls", "own_refs", "resolve")):
-            raise Usage("--codewire: the extractor has no by-name call reader (index_defs, own_calls, own_refs, resolve)")
         found, gaps = scan(a.run)
     except (Usage, NoSlice) as e:
         print(f"scope_check: {e}", file=sys.stderr)

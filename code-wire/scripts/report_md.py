@@ -84,6 +84,7 @@ def parse(text):
     ids = [r["id"] for r in tables["Findings"]]
     gaps += ["`## Findings`: a row has an empty id" for i in ids if not i]
     gaps += [f"`## Findings`: the id {i} is given twice" for i in sorted({i for i in ids if i and ids.count(i) > 1})]
+    gaps += [f"`## Findings`: the row {r['id'] or '(no id)'} has an empty {c} cell" for r in tables["Findings"] for c in ("requirement", "test") if not r[c]]
     gaps += [f"line {n}: a `|` line outside the three tables" for n in outside]
     return tables, gaps
 

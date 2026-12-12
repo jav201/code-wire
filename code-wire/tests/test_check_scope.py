@@ -52,7 +52,7 @@ class ScopeCase(unittest.TestCase):
 
     def run_check(self, run=RUN, codewire=TOOLS, cwd=None, env=None, extra=()):
         argv = [sys.executable, "-I", "-B", SCRIPT, "--codewire", codewire, "--run", run, *extra]
-        p = subprocess.run(argv, cwd=cwd or self.repo, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env, timeout=120)
+        p = subprocess.run(argv, cwd=cwd or self.repo, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, env=env, timeout=120)
         return p.returncode, p.stdout, p.stderr
 
     def expect(self, code, text=None, **kw):
@@ -116,14 +116,6 @@ class Rows(ScopeCase):
         self.scope("gauges/store.py", "gauges/report.py")
         out = self.expect(0, 'COUNTS {"files": 2, "defs": 2}\n')
         self.assertNotIn("INFO", out)
-
-    def test_s7_an_extractor_without_the_call_reader_is_usage(self):
-        old = os.path.join(self.tmp, "old-tools")
-        os.makedirs(old)
-        with open(os.path.join(old, "codewire_extract.py"), "w", encoding="utf-8") as f:
-            f.write("SKIP_DIRS = set()\n\n\ndef defs_with_qualnames(tree):\n    return []\n")
-        self.scope("gauges/alarms.py")
-        self.expect(2, "no by-name call reader", codewire=old)
 
     def test_s2_a_slice_with_no_function_has_nothing_to_inspect(self):
         self.scope("gauges/__init__.py")
@@ -245,7 +237,7 @@ class Usage(ScopeCase):
 
     def test_missing_and_extra_arguments_exit_2(self):
         self.expect(2, extra=("--base", "HEAD"))
-        p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--run", RUN], cwd=self.repo, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--run", RUN], cwd=self.repo, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2)
 
     def test_a_folder_that_is_not_a_work_tree_exits_2(self):

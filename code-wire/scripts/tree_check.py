@@ -3,6 +3,7 @@
   tree_check.py --run <run folder, relative> --base <rev>
 
 Reads git: the files that differ from base (index, work tree and commits since base) and the untracked files git does not ignore.
+It also fails when the run folder itself holds a .py file, at any depth: the graph is not code.
 Exit 0 pass, 1 gaps, 2 usage.
 """
 import argparse
@@ -32,12 +33,18 @@ def names(args):
     return paths, gaps
 
 
+def code_in(run):
+    """-> the .py files anywhere under the run folder."""
+    return sorted(os.path.join(d, f).replace(os.sep, "/") for d, _, fs in os.walk(run) for f in fs if f.endswith(".py"))
+
+
 def check(run, base):
     changed, gaps = names(["diff", "--name-only", "--no-renames", "-z", base])
     untracked, more = names(["ls-files", "--others", "--exclude-standard", "-z"])
     outside = sorted({p for p in changed + untracked if not p.startswith(run + "/")})
     gaps += more
     gaps += [("OUTSIDE", f"outside the run folder: {p}") for p in outside]
+    gaps += [("CODE", f"the run folder holds code: {p} (the run folder is for the graph, not the source)") for p in code_in(run)]
     return gaps, len(outside)
 
 

@@ -46,7 +46,7 @@ NONE = "## Callers\n\nnone.\n\n## Extractor findings\n\nnone.\n\n## Findings\n\n
 
 def run_check(cwd, stage="C", run=RUN, extra=()):
     p = subprocess.run([sys.executable, "-I", "-B", os.path.join(SCRIPTS, "report_check.py"), "--stage", stage, "--codewire", TOOLS, "--run", run, *extra],
-                       cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                       cwd=cwd, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL)
     return p.returncode, p.stdout, p.stderr
 
 
@@ -224,7 +224,7 @@ class UsageTest(Fixture):
 
     def test_codewire_folder_without_the_extractor_is_usage(self):
         p = subprocess.run([sys.executable, "-I", "-B", os.path.join(SCRIPTS, "report_check.py"), "--stage", "C", "--codewire", self.root,
-                            "--run", RUN], cwd=self.root, capture_output=True, text=True)
+                            "--run", RUN], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual((p.returncode, p.stdout), (2, ""))
 
     def test_t1_a_linked_report_md_is_exit_2(self):
@@ -241,7 +241,7 @@ class UsageTest(Fixture):
 
     def test_stage_is_required(self):
         p = subprocess.run([sys.executable, "-I", "-B", os.path.join(SCRIPTS, "report_check.py"), "--run", RUN], cwd=self.root,
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2)
 
 
@@ -261,7 +261,7 @@ class ToyChainTest(unittest.TestCase):
             S.commit(root, "graphs")
             tools = os.path.join(root, "vendor", "codewire", "tools")
             stage = subprocess.run([sys.executable, "-I", "-B", os.path.join(SCRIPTS, "extract_stage.py"), "--stage", "C",
-                                    "--codewire", tools, "--run", RUN], cwd=root, capture_output=True, text=True)
+                                    "--codewire", tools, "--run", RUN], cwd=root, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(stage.returncode, 0, stage.stdout + stage.stderr)
             S.write(root, RUN + "/report.md", REPORT.split("## Extractor findings")[0] + "## Extractor findings\n\nnone.\n\n## Findings\n\nnone.\n")
             self.assertEqual(run_check(root)[0], 0)

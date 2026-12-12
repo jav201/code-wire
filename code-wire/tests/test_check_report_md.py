@@ -92,6 +92,12 @@ class RefusalTest(unittest.TestCase):
         self.assertTrue(any("F-1 is given twice" in g for g in self.gaps(GOOD + row)))
         self.assertEqual(self.gaps(GOOD + row.replace("F-1", "F-2")), [])
 
+    def test_f13_empty_requirement_or_test_cell(self):
+        row = "| F-1 | R-1 | `tests.test_alarms.ClassifyTest.test_at_limit_is_alarm` |"
+        self.assertTrue(any("empty requirement cell" in g for g in self.gaps(GOOD.replace("| F-1 | R-1 |", "| F-1 |  |"))))
+        self.assertTrue(any("empty test cell" in g for g in self.gaps(GOOD.replace(row, "| F-1 | R-1 |  |"))))
+        self.assertEqual(self.gaps(GOOD), [])
+
     def test_header_only_table_is_refused(self):
         text = GOOD.replace("| `gauges/report.py:5` | `classify` | fits |\n", "")
         self.assertTrue(any("no separator line, or no row" in g for g in self.gaps(text)))

@@ -98,7 +98,7 @@ class Marks:
 
 def python(repo, code):
     p = subprocess.run([sys.executable, "-I", "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); " + code, repo],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8")
     return p.stdout.strip()
 
 

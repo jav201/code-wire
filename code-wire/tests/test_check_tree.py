@@ -43,7 +43,7 @@ class TreeCase(unittest.TestCase):
 
     def run_check(self, run=RUN, base=None, cwd=None, env=None):
         argv = [sys.executable, "-I", "-B", SCRIPT, "--run", run, "--base", self.base if base is None else base]
-        p = subprocess.run(argv, cwd=cwd or self.repo, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env, timeout=120)
+        p = subprocess.run(argv, cwd=cwd or self.repo, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, env=env, timeout=120)
         return p.returncode, p.stdout, p.stderr
 
     def expect(self, code, text=None, **kw):
@@ -115,6 +115,20 @@ class Rows(TreeCase):
             self.skipTest("this file system refuses a non-UTF-8 name")
         self.expect(1, "git printed a path this check cannot read")
 
+    def test_f05_code_inside_the_run_folder_is_not_inside_the_rule(self):
+        self.put(f"{RUN}/sub/export.py", "# node: export\n" + STUB)
+        out = self.expect(1, f"the run folder holds code: {RUN}/sub/export.py")
+        self.assertIn("outside 0", out)
+
+    def test_f05_the_run_folder_may_hold_the_graph_and_the_extract(self):
+        self.put(f"{RUN}/extract/extract.json", "{}\n")
+        self.put(f"{RUN}/extract/diff-report.md", "x\n")
+        self.expect(0, "outside 0")
+
+    def test_f05_the_source_package_as_run_folder(self):
+        self.put("gauges/graph.md", "# Graph\n")
+        self.expect(1, "the run folder holds code: gauges/alarms.py", run="gauges")
+
     def test_t7_a_typed_count_does_not_stand_for_the_count(self):
         self.put(f"{RUN}/outside.txt", "outside 0\n")
         self.put("gauges/export.py", STUB)
@@ -157,7 +171,7 @@ class Usage(TreeCase):
                 self.expect(2, run=run)
 
     def test_missing_arguments_exit_2(self):
-        p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--run", RUN], cwd=self.repo, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--run", RUN], cwd=self.repo, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2)
 
     def test_a_run_writes_nothing(self):

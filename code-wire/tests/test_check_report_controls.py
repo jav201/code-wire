@@ -43,7 +43,7 @@ class Fixture(unittest.TestCase):
 
     def check(self, stage="C"):
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "--stage", stage, "--codewire", TOOLS, "--run", RUN], cwd=self.tmp.name,
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL)
         return p.returncode, p.stdout, p.stderr
 
     def gap(self, needle, **kw):
