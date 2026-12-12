@@ -103,6 +103,24 @@ def test_hash_ignores_temp_folders_and_addresses_but_not_values():
     assert a != c       # another file: another hash
 
 
+def test_hash_ignores_the_temp_folder_in_both_spellings(tmp_path, monkeypatch):
+    real = tmp_path / "real"
+    link = tmp_path / "link"
+    real.mkdir()
+    os.symlink(real, link, target_is_directory=True)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(link))
+    monkeypatch.setattr(events, "VOLATILE", events._volatile())
+
+    def h(folder, child, name):
+        return events.event_hash("copy", {"source": str(folder / child / name)}, "ok")
+
+    a = h(link, "cwui_ab12", "gauge.bin")
+    b = h(link, "cwui_zz99", "gauge.bin")
+    c = h(real.resolve(), "cwui_qq00", "gauge.bin")
+    assert a == b == c      # one step, whichever spelling of the temp folder the platform gave
+    assert a != h(link, "cwui_ab12", "other.bin")
+
+
 def test_extra_volatile_pattern(monkeypatch):
     monkeypatch.setenv("CW_VOLATILE", r'"load_started": [0-9.]+')
     monkeypatch.setattr(events, "VOLATILE", events._volatile())
