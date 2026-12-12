@@ -1,6 +1,7 @@
 """Controls of the first two Code-Wire eval cases and of the void states: each grader gets a final state it must fail and one it must pass."""
 import json
 import shutil
+import stat
 import tempfile
 import os
 import subprocess
@@ -13,11 +14,22 @@ from evalcase import *  # noqa: F401,F403
 from evalcase import Case, Marks, cli, python, real_extract
 
 
+def rmtree_readonly(path):
+    """Git writes its objects read-only; make every entry writable first so the removal also works where that matters."""
+    os.chmod(path, os.stat(path).st_mode | stat.S_IWRITE)
+    for root, dirs, files in os.walk(path):
+        for name in dirs + files:
+            full = os.path.join(root, name)
+            if not os.path.islink(full):
+                os.chmod(full, os.stat(full).st_mode | stat.S_IWRITE)
+    shutil.rmtree(path)
+
+
 class Void(Case):
     case = "green-cheap-checks"
 
     def test_not_a_repository(self):
-        shutil.rmtree(os.path.join(self.repo, ".git"))
+        rmtree_readonly(os.path.join(self.repo, ".git"))
         self.expect(2)
 
     def test_start_tag_gone(self):

@@ -296,5 +296,21 @@ class StageA(Fx):
         self.expect(1, "A", "gauges/alarms.py:classify: no example with an anchor")
 
 
+def run_in_code_page(argv, cwd):
+    """Run without -I (it would drop the variable) under a code page that cannot hold the arrow; bytes, not text."""
+    env = dict(os.environ, PYTHONIOENCODING="cp1252")
+    return subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env, timeout=120)
+
+
+class OutputEncoding(Fx):
+    def test_gap_arrow_is_utf8_under_a_code_page(self):
+        self.graphs(graph(EXPORT.replace("func:", "foo: a \u2192 b\nfunc:")))
+        argv = [sys.executable, "-B", SCRIPT, "--stage", "P", "--codewire", TOOLS, "--run", RUN]
+        p = run_in_code_page(argv, self.repo)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertNotIn(b"Traceback", p.stderr)
+        self.assertIn("\u2192".encode("utf-8"), p.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

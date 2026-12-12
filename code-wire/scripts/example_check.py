@@ -186,6 +186,8 @@ def parse_args(argv):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     global cw, ex
     a = parse_args(argv)
     try:

@@ -168,6 +168,8 @@ def inputs_gaps(run, stage):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="extract_stage.py", description=__doc__.splitlines()[0])
     ap.add_argument("--stage", required=True, choices=("C", "A"))
     ap.add_argument("--codewire", required=True)

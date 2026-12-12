@@ -231,6 +231,8 @@ def check(a):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     a = parse_args(argv)
     gaps, done = check(a)
     for tag, msg in gaps:

@@ -189,5 +189,66 @@ class GateTest(unittest.TestCase):
                                ("C", "Change", "4"), ("A", "Audit", "4")])
 
 
+CHECKOUT = os.path.dirname(SKILL)
+READ_WHEN = ["docs/Metodologia.md", "docs/Notation-Grammar.md", "docs/Review-Method.md", "tools/review_briefs.md"]
+
+
+def read_when_paths(text: str) -> list:
+    """The first cell of each row of the "## Read when" table: one backticked checkout path, or ValueError."""
+    lines = text.splitlines()
+    if "## Read when" not in lines:
+        raise ValueError("no '## Read when' section")
+    at = lines.index("## Read when") + 1
+    while at < len(lines) and not lines[at].strip():
+        at += 1
+    table = []
+    while at < len(lines) and lines[at].startswith("|"):
+        table.append(lines[at])
+        at += 1
+    if len(table) < 3 or not re.fullmatch(r"\|(-+\|)+", table[1]):
+        raise ValueError("the '## Read when' section holds no table with rows")
+    paths = []
+    for row in table[2:]:
+        m = re.match(r"\| `([^`\s]+)` \|", row)
+        if not m or m.group(1).startswith("/") or ".." in m.group(1).split("/"):
+            raise ValueError(f"first cell is not one backticked checkout path: {row}")
+        paths.append(m.group(1))
+    return paths
+
+
+def missing_paths(root: str, paths: list) -> list:
+    return [p for p in paths if not os.path.isfile(os.path.join(root, *p.split("/")))]
+
+
+class ReadWhenPathsTest(unittest.TestCase):
+    """PR-2: the "Read when" rows name files of the checkout as backticked paths, not links. A link resolves only
+    in the checkout and fails the skill lint's L5 wherever the skill is installed; L5 does not read these paths,
+    so this test is their place check: each named path must exist in this repository."""
+
+    def test_the_real_table_names_existing_checkout_files(self):
+        with open(os.path.join(SKILL, "SKILL.md"), encoding="utf-8") as f:
+            paths = read_when_paths(f.read())
+        self.assertEqual(paths, READ_WHEN)
+        self.assertEqual(missing_paths(CHECKOUT, paths), [])
+
+    def test_a_row_naming_a_missing_file_fails(self):
+        """Control: a row naming docs/Missing.md is found, and only it."""
+        text = ("## Read when\n\n| File | Read when |\n|---|---|\n"
+                "| `docs/Metodologia.md` | the method |\n| `docs/Missing.md` | widgets |\n")
+        self.assertEqual(missing_paths(CHECKOUT, read_when_paths(text)), ["docs/Missing.md"])
+
+    def test_a_row_outside_the_closed_form_is_refused(self):
+        """Control: a link row, a path leaving the checkout, an empty table or no section is refused, never passed."""
+        head = "## Read when\n\n| File | Read when |\n|---|---|\n"
+        cases = {"link": head + "| [Metodologia](../docs/Metodologia.md) | the method |\n",
+                 "parent": head + "| `../docs/Metodologia.md` | the method |\n",
+                 "empty": head,
+                 "no section": "## Other\n\n| `docs/Metodologia.md` | x |\n"}
+        for name, text in cases.items():
+            with self.subTest(case=name):
+                with self.assertRaises(ValueError):
+                    read_when_paths(text)
+
+
 if __name__ == "__main__":
     unittest.main()

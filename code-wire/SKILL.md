@@ -92,9 +92,9 @@ Rulings: `fits`, `finding <id>` (a `## Findings` row), `code fixed`, `graph fixe
 
 ## Read when
 
-| File | Read when |
+| Files of the Code-Wire checkout (the folder above `--arg codewire=`) | Read when |
 |---|---|
-| [Metodologia](../docs/Metodologia.md) | the method; §2 the optional notation; §5 a change and an audit |
-| [Notation-Grammar](../docs/Notation-Grammar.md) | writing a graph line |
-| [Review-Method](../docs/Review-Method.md) | an audit by modules |
-| [review_briefs](../tools/review_briefs.md) | the brief template of `codewire_review.py brief` |
+| `docs/Metodologia.md` | the method; §2 the optional notation; §5 a change and an audit |
+| `docs/Notation-Grammar.md` | writing a graph line |
+| `docs/Review-Method.md` | an audit by modules |
+| `tools/review_briefs.md` | the brief template of `codewire_review.py brief` |

@@ -222,6 +222,8 @@ def slice_defs(run):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="scope_check.py", allow_abbrev=False)
     ap.add_argument("--codewire", required=True)
     ap.add_argument("--run", required=True)

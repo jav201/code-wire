@@ -104,6 +104,8 @@ def build(case, folder, checkout):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if len(argv) == 6 and argv[1] == "build" and argv[2] in CASES and argv[4] == "--codewire":
         state = build(argv[2], argv[3], os.path.abspath(argv[5]))
         print(json.dumps(state))

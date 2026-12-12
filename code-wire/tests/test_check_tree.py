@@ -166,5 +166,21 @@ class Usage(TreeCase):
         self.assertEqual(E.git(self.repo, "status", "--porcelain", "--untracked-files=all"), before)
 
 
+def run_in_code_page(argv, cwd):
+    """Run without -I (it would drop the variable) under a code page that cannot hold the arrow; bytes, not text."""
+    env = dict(os.environ, PYTHONIOENCODING="cp1252")
+    return subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env, timeout=120)
+
+
+class OutputEncoding(TreeCase):
+    def test_summary_dot_is_utf8_under_a_code_page(self):
+        argv = [sys.executable, "-B", SCRIPT, "--run", RUN, "--base", self.base]
+        p = run_in_code_page(argv, self.repo)
+        self.assertIn(p.returncode, (0, 1), p.stdout + p.stderr)
+        self.assertNotIn(b"Traceback", p.stderr)
+        self.assertIn("\u00b7".encode("utf-8"), p.stdout)
+        self.assertNotIn(b"\xb7 ", p.stdout.replace("\u00b7".encode("utf-8"), b""))
+
+
 if __name__ == "__main__":
     unittest.main()
