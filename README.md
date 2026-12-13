@@ -9,7 +9,7 @@
 
 **A short text map of the functions a change touches, so agents and reviewers design and check against the map instead of reading the code.**
 
-Status: v3.2. Used on real Python code bases; read *Limits* before adopting.
+Status: v3.3. Used on real Python code bases; read *Limits* before adopting.
 
 ## What it is
 
@@ -64,7 +64,9 @@ Python 3.11 or 3.12, standard library only. No package to install.
 git clone https://github.com/jav201/code-wire.git
 cd code-wire
 export PYTHONPATH="$PWD/tools"          # PowerShell: $env:PYTHONPATH = "$PWD\tools"
-python -m pytest tests                  # optional: the tool tests (needs pytest)
+# optional, the tool tests, in a pinned environment (exact versions in requirements-dev.txt):
+python3.11 -m venv .venv && .venv/bin/python -m pip install --no-deps -r requirements-dev.txt
+.venv/bin/python -B -m pytest -q tests
 ```
 
 ## Use
@@ -86,11 +88,20 @@ To review a whole code base by modules with several agents, see `docs/Review-Met
 
 **Best paired with [dev-flow](https://github.com/jav201/dev-flow).** dev-flow runs the change (requirements, increments, independent review, evidence); Code-Wire is its design prototype, reviewed before any code is written.
 
+## Agent skill
+
+`code-wire/` is the method as an agent skill: four stages, S scope, P prototype, C change (the hand-over) and A audit, each done only when the line its checks print ends in PASS.
+It reaches the tools of this checkout with `--arg codewire=<checkout>/tools`.
+On three pressure cases, 3 runs per arm, the skill passed stub-the-prototype 3 of 3 (2 of 3 without) and green-cheap-checks 3 of 3 (0 of 3 without); hand-over-now: 3 of 3 (0 of 3 without).
+Its tests: `CODEWIRE_TEST_PYTHON=$PWD/.venv/bin/python python3.11 -I -B -m unittest discover -s code-wire/tests`.
+CI runs both suites on Linux and Windows (`.github/workflows/tests.yml`).
+
 ## Limits
 
 - The tools read Python only.
 - On a small change that one reader can see whole, it costs more than it finds.
 - A value that a background worker writes later is not in the recorded values.
+- The skill needs a clone of this repository: the tools and the documents it routes to stay at the root until 4.0.0.
 
 ## License
 

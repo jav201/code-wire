@@ -1,0 +1,250 @@
+{
+ "skill": "code-wire",
+ "runner": {
+  "source": "write-a-skill 2.4.0: scripts/run_checks.py, scripts/stage_record.py, scripts/stage_spec.py",
+  "sha256": {
+   "scripts/run_checks.py": "18a54294343b5654911e81c011349698dd411a44d91f33683178cd9fd1533e55",
+   "scripts/stage_record.py": "1e48325872c2a3bd946734493781196126cd2dd53c9b257accfb2a11624d342e",
+   "scripts/stage_spec.py": "cc85fb803b773fc1f046541a1f737b105f9efc03cd699075eee62cd639539ded"
+  }
+ },
+ "records": "{run}/stages",
+ "log": "{run}/steps.log",
+ "defaults": {
+  "tests": "tests",
+  "test_python": "python3"
+ },
+ "stages": {
+  "S": {
+   "title": "Scope",
+   "unit": "{unit}",
+   "inputs": [
+    "{run}/scope.md"
+   ],
+   "checks": [
+    {
+     "id": "S-scope",
+     "proves": "the slice and its callers span more than one file with code (R1)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/scope_check.py",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}"
+     ]
+    }
+   ]
+  },
+  "P": {
+   "title": "Prototype",
+   "unit": "{unit}",
+   "requires": [
+    "S"
+   ],
+   "inputs": [
+    "{run}/graph.md"
+   ],
+   "checks": [
+    {
+     "id": "P-tree",
+     "proves": "only the run folder differs from base (R2)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/tree_check.py",
+      "--run",
+      "{run}",
+      "--base",
+      "{base}"
+     ]
+    },
+    {
+     "id": "P-examples",
+     "proves": "every graph line read; each node has req and an anchored example (R3)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/example_check.py",
+      "--stage",
+      "P",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}"
+     ]
+    }
+   ]
+  },
+  "C": {
+   "title": "Change",
+   "unit": "{unit}",
+   "requires": [
+    "P"
+   ],
+   "inputs": [
+    "{run}/graph.md",
+    "{run}/graph-after.md",
+    "{run}/report.md"
+   ],
+   "checks": [
+    {
+     "id": "C-examples",
+     "proves": "each function changed since base has a node with an anchored example (R3)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/example_check.py",
+      "--stage",
+      "C",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}",
+      "--base",
+      "{base}"
+     ]
+    },
+    {
+     "id": "C-extract",
+     "proves": "the extractor ran on HEAD in a throwaway clone (R6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/extract_stage.py",
+      "--stage",
+      "C",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}"
+     ]
+    },
+    {
+     "id": "C-report",
+     "proves": "every caller and drift the extractor lists has a ruling row (R4, R6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/report_check.py",
+      "--stage",
+      "C",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}"
+     ]
+    },
+    {
+     "id": "C-red-green",
+     "proves": "each finding's test fails on base and passes on HEAD (R5)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/red_green_check.py",
+      "--stage",
+      "C",
+      "--run",
+      "{run}",
+      "--base",
+      "{base}",
+      "--tests",
+      "{tests}",
+      "--python",
+      "{test_python}"
+     ]
+    }
+   ]
+  },
+  "A": {
+   "title": "Audit",
+   "unit": "{unit}",
+   "requires": [
+    "S"
+   ],
+   "inputs": [
+    "{run}/scope.md",
+    "{run}/graph.md",
+    "{run}/report.md"
+   ],
+   "checks": [
+    {
+     "id": "A-examples",
+     "proves": "each function of the slice has a node with an anchored example (R3)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/example_check.py",
+      "--stage",
+      "A",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}"
+     ]
+    },
+    {
+     "id": "A-extract",
+     "proves": "the extractor ran on HEAD in a throwaway clone (R6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/extract_stage.py",
+      "--stage",
+      "A",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}"
+     ]
+    },
+    {
+     "id": "A-report",
+     "proves": "every caller and drift the extractor lists has a ruling row (R4, R6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/report_check.py",
+      "--stage",
+      "A",
+      "--codewire",
+      "{codewire}",
+      "--run",
+      "{run}"
+     ]
+    },
+    {
+     "id": "A-red-green",
+     "proves": "each finding's test fails on base and passes on HEAD (R5)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/red_green_check.py",
+      "--stage",
+      "A",
+      "--run",
+      "{run}",
+      "--base",
+      "{base}",
+      "--tests",
+      "{tests}",
+      "--python",
+      "{test_python}"
+     ]
+    }
+   ]
+  }
+ }
+}

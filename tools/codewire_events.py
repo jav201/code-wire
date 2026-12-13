@@ -43,9 +43,11 @@ _LOCK = threading.Lock()
 
 def _volatile():
     sep = r"[\\/]+"   # `\`, `/`, and the doubled `\\` of a JSON string
-    parts = re.split(r"[\\/]+", str(Path(tempfile.gettempdir()).resolve()))
-    tmp_any = sep.join(re.escape(p) for p in parts if p)
-    rx = [(tmp_any + sep + r"[^\\/'\"\s]+", "<TMP>"), (tmp_any, "<TMP>"), (r"0x[0-9A-Fa-f]{8,}", "<addr>")]
+    given = tempfile.gettempdir()
+    spellings = sorted({given, str(Path(given).resolve())}, key=len, reverse=True)   # a link or a short name has two
+    tmp_any = [sep.join(re.escape(p) for p in re.split(r"[\\/]+", s) if p) for s in spellings]
+    rx = [(t + sep + r"[^\\/'\"\s]+", "<TMP>") for t in tmp_any] + [(t, "<TMP>") for t in tmp_any]
+    rx.append((r"0x[0-9A-Fa-f]{8,}", "<addr>"))
     rx += [(p, "<volatile>") for p in os.environ.get("CW_VOLATILE", "").split(os.pathsep) if p]
     return [(re.compile(p, re.I), t) for p, t in rx]
 
@@ -62,7 +64,8 @@ def _root_rx():
     root = ROOT_DIR[0]
     if root not in _ROOT_RX:
         parts = [p for p in re.split(r"[\\/]+", root) if p]
-        _ROOT_RX[root] = (re.compile(r"[\\/]+".join(re.escape(p) for p in parts) + r"(?![\w.-])", re.I)
+        lead = r"[\\/]*" if root[:1] in ("/", "\\") else ""    # a POSIX root starts with its separator
+        _ROOT_RX[root] = (re.compile(lead + r"[\\/]+".join(re.escape(p) for p in parts) + r"(?![\w.-])", re.I)
                           if len(parts) >= 2 else None)
     return _ROOT_RX[root]
 
