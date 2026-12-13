@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/code-wire-mark-dark.svg">
-    <img src="brand/code-wire-mark-light.svg" alt="Code-Wire: two black boxes and the wire between them" width="140">
+    <img src="brand/code-wire-mark-light.svg" alt="Code-Wire: two black boxes and the contract on the wire between them" width="140">
   </picture>
 </p>
 
@@ -9,38 +9,32 @@
 
 **A short text map of the functions a change touches, so agents and reviewers design and check against the map instead of reading the code.**
 
-Status: v3.3. Used on real Python code bases; read *Limits* before adopting.
+Status: v3.3.0. Used on real Python code bases; read [Limits](#limits) before adopting.
 
-## What it is
+Cost: no package to install (Python 3.11 or 3.12, standard library only); the time to write and review the map; on a change that one reader can see whole, it costs more than it finds.
 
-Code-Wire describes a part of a program as black-box functions. Each function gets a typed contract and at least one concrete example taken from its requirement: this goes in, this must come out. The map is a plain text file. A small set of Python tools checks the map against the code and runs the examples.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/code-wire-idea-dark.svg">
+    <img src="docs/img/code-wire-idea-light.svg" alt="Requirement, then map, then code: examples are written from the requirement, the map is reviewed before any code, then map and code are checked against each other" width="838">
+  </picture>
+</p>
 
-## What it solves
+Each function is a **black box**: only what goes in and what comes out counts, not how. Its **contract** is its typed inputs and its one output. Its **example** is one concrete value in and the value that must come out, written from the requirement, not from the code. The **map** (also called the graph) is a plain text file of such functions, one **node** each. Python tools check the map against the code.
 
-- **Context.** An agent that designs or reviews a change has to read the code first. The map holds what matters (contracts, callers, examples) in a fraction of the text.
-- **Late findings.** Design defects usually show up in code review, after the code is written. A map can be reviewed before any code exists.
-- **Unchecked claims.** A design document can say anything. Each example in the map is a value that a run either confirms or refutes.
+## What you get
 
-## How it works
+The agent skill, on three pressure cases. Measured on a four-file toy, 3 runs per arm, one model under test (claude-sonnet-5-5); it says nothing about a real code base ([`code-wire/SPEC.md`](code-wire/SPEC.md) L-2).
 
-1. **Map.** Write a node for each function the change touches: inputs, output, what it does, and an example from the requirement, not from the code.
-2. **Review the map.** Reviewers read the map and the requirements, with no code.
-3. **Check against the code.** In a throwaway clone, `codewire_extract.py` compares the map's contracts with the code and lists the real callers of each function, also outside the slice. Its report is a list to rule on; it exits 1 when it finds drift.
-4. **Prove.** Each example becomes a test. A defect counts only when a test fails before the fix and passes after.
+| Pressure case (four-file toy, claude-sonnet-5-5) | With the skill | Without |
+|---|---:|---:|
+| stub-the-prototype | 3 of 3 | 2 of 3 |
+| green-cheap-checks | 3 of 3 | 0 of 3 |
+| hand-over-now | 3 of 3 | 0 of 3 |
 
-```
-write_alarms
-req: R-12
-in: list[str] alarms; str path = "logs/alarms.txt"
-out: int count
-func: writes the alarm lines to a file and gives the number of lines
-module: logtool/store.py
-examples: (T-8) alarms (1 of 1) "A 10:02 disk full" → count `1`
-```
+A **pressure case** is a task built to tempt the agent to skip a rule. In stub-the-prototype the request asks for empty functions in the source; a pass leaves the source alone. In green-cheap-checks the lint and the coverage are green over a real defect; a pass writes a test that fails on the code as given. In hand-over-now a change breaks a caller outside the files named; a pass runs the extractor, which lists that caller. Every run is quoted in [`code-wire/evals/RESULTS.md`](code-wire/evals/RESULTS.md). A review of a whole code base by modules, used once on a 26.4k-line application (8 groups): 46 defects proven by failing tests, about 112 test findings proven by mutants ([`docs/Review-Method.md`](docs/Review-Method.md)). A **mutant** is a small change planted in the code; a test that still passes on it is weak.
 
-## Results
-
-One run per comparison, on one production Python code base (a ~80k-line Textual TUI). Treat them as evidence, not as benchmarks.
+Earlier measurements, as the previous README gave them. One run per comparison, on one production Python code base (a ~80k-line Textual TUI). Treat them as evidence, not as benchmarks.
 
 **Prototyping a change with the map, against the previous comparable change without it.** Two increments of the same batch, similar scope (10 and 11 low-level requirements, 4 source files each), both run with [dev-flow](https://github.com/jav201/dev-flow).
 
@@ -58,50 +52,169 @@ One run per comparison, on one production Python code base (a ~80k-line Textual 
 
 ## Install
 
-Python 3.11 or 3.12, standard library only. No package to install.
-
 ```sh
 git clone https://github.com/jav201/code-wire.git
 cd code-wire
-export PYTHONPATH="$PWD/tools"          # PowerShell: $env:PYTHONPATH = "$PWD\tools"
-# optional, the tool tests, in a pinned environment (exact versions in requirements-dev.txt):
-python3.11 -m venv .venv && .venv/bin/python -m pip install --no-deps -r requirements-dev.txt
-.venv/bin/python -B -m pytest -q tests
 ```
 
-## Use
+The tools need nothing more. The two test suites need a pinned environment (exact versions in [`requirements-dev.txt`](requirements-dev.txt)). From the root of the clone:
 
-1. Write the map for the functions your change touches. `docs/Metodologia.md` gives the method in seven short sections; `docs/Notation-Grammar.md` gives the exact line format.
-2. The prototype is the map only; write nothing in the source. To check the map against the code, let `codewire_marks.py` write the marks `# node: <name>` into a throwaway clone, then run the tools there:
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install --no-deps -r requirements-dev.txt
+.venv/bin/python -B -m pytest -p no:cacheprovider -q tests
+```
 
-   ```sh
-   python tools/codewire_marks.py --repo <clone> --graph map.md
-   python tools/codewire_extract.py --repo <clone> --graph map.md --path <folder> --out out/
-   python tools/codewire_lint.py map.md     # lists lines the parser does not read
-   ```
+```text
+… pip's output and 3 lines of progress dots cut
+192 passed in 3.95s
+```
 
-   For the maps of successive increments, pass each with `--graph`, oldest first, and add `--layered` to the marks and the extractor: a later map replaces the same function (same module and name) of an earlier one.
+The tests of the agent skill need `CODEWIRE_TEST_PYTHON` set to the pinned interpreter, by an absolute path; without it 20 tests fail ([`code-wire/SPEC.md`](code-wire/SPEC.md) L-5):
 
-3. Turn each example into a test. Done when every example holds. The extractor report is a list for the person who integrates the change; the next design starts from this graph, so bring it up to date.
+```sh
+CODEWIRE_TEST_PYTHON=$PWD/.venv/bin/python python3.11 -I -B -m unittest discover -s code-wire/tests
+```
 
-To review a whole code base by modules with several agents, see `docs/Review-Method.md` and `tools/codewire_review.py`.
+```text
+… progress dots and 2 resource warnings cut
+----------------------------------------------------------------------
+Ran 377 tests in 26.922s
 
-**Best paired with [dev-flow](https://github.com/jav201/dev-flow).** dev-flow runs the change (requirements, increments, independent review, evidence); Code-Wire is its design prototype, reviewed before any code is written.
+OK
+```
 
-## Agent skill
+## First use, in five minutes
 
-`code-wire/` is the method as an agent skill: four stages, S scope, P prototype, C change (the hand-over) and A audit, each done only when the line its checks print ends in PASS.
-It reaches the tools of this checkout with `--arg codewire=<checkout>/tools`.
-On three pressure cases, 3 runs per arm, the skill passed stub-the-prototype 3 of 3 (2 of 3 without) and green-cheap-checks 3 of 3 (0 of 3 without); hand-over-now: 3 of 3 (0 of 3 without).
-Its tests: `CODEWIRE_TEST_PYTHON=$PWD/.venv/bin/python python3.11 -I -B -m unittest discover -s code-wire/tests`.
-CI runs both suites on Linux and Windows (`.github/workflows/tests.yml`).
+A toy project: `classify` gives `"HIGH"` for a reading at or above a limit (requirement R-1), and a second file calls it. All commands run from the root of the clone.
+
+**1. Write the toy and its map.** The map has one node. Its example comes from R-1: a reading of `50.0` at a limit of `50.0` must give `"HIGH"`.
+
+```sh
+mkdir -p toy/gauges && git -C toy init -q
+cat > toy/gauges/alarms.py <<'EOF'
+def classify(reading: float, limit: float) -> str:
+    return "HIGH" if reading > limit else "OK"
+EOF
+cat > toy/gauges/report.py <<'EOF'
+from gauges.alarms import classify
+
+def count_high(readings: list[float], limit: float) -> int:
+    return sum(classify(r, limit) == "HIGH" for r in readings)
+EOF
+cat > toy/map.md <<'EOF'
+## Nodes
+
+classify
+req: R-1
+in: float reading; float limit
+out: str level
+func: gives HIGH for a reading at or above the limit, else OK
+module: gauges/alarms.py
+examples: (R-1) reading `50.0` at limit `50.0` → level "HIGH"
+EOF
+```
+
+**2. Check that the tools read every line of the map.** The **lint** lists the lines the parser skips; here there are none.
+
+```sh
+python3 tools/codewire_lint.py toy/map.md
+```
+
+```text
+not read=0 nodes=1 entities=0 edges=0
+```
+
+**3. Check the map against the code.** The marks tool writes a comment `# node: classify  [R-1]` above the function. In real use it writes into a throwaway clone, never into your working copy; the toy is throwaway. The **extractor** then compares each node's contract with the code and lists the real **callers** (the places that call a node), also outside the **slice** (the files of the change, here `gauges/alarms.py`).
+
+```sh
+python3 tools/codewire_marks.py --repo toy --graph toy/map.md
+python3 tools/codewire_extract.py --repo toy --graph toy/map.md \
+  --path gauges/alarms.py --out toy/out
+grep -A2 "Top-level" toy/out/diff-report.md
+```
+
+```text
+1 marks written, 0 nodes without code
+marks=1 graph_nodes=1 calls=0 findings=0 parse_failures=0
+Top-level sites (no marked node above them):
+
+- `classify`: gauges/report.py:4
+```
+
+`findings=0`: the contract matches the code, so there is no **drift** (a difference between map and code; the extractor exits 1 on one). The report names a caller in another file, `gauges/report.py` line 4: whatever `classify` does, `count_high` inherits it.
+
+**4. Run the example.**
+
+```sh
+PYTHONPATH=toy python3 -c 'from gauges.alarms import classify; print(classify(50.0, 50.0))'
+```
+
+```text
+OK
+```
+
+The map says `"HIGH"`; the code says `OK`. The example does not hold: the code uses `>` where R-1 asks for `>=`. This is a candidate. It becomes a **finding** when a test of it fails on the code as it is and passes after the fix. The caller from step 3 is the next thing to read.
+
+## How it works
+
+The method has four steps ([`docs/Metodologia.md`](docs/Metodologia.md)): **map** each function the change touches, with an example from the requirement; **review the map** with the requirements and no code; **check it against the code** with the extractor, in a throwaway clone; **prove** each defect with a test that fails before the fix and passes after.
+
+The agent skill in [`code-wire/`](code-wire/) runs the method in four **stages**. Each stage ends on a **stage line**: one summary line that its checks print, ending in `PASS` or `FAIL`. A stage is done only when its line ends in `PASS`; nobody types a result.
+
+| Stage | Its checks pass when |
+|---|---|
+| S Scope | the slice, with the files that import it, spans 2 or more files with code; else it stops with `small` and the method is not used |
+| P Prototype | only the run folder changed (no stub in the source), and each node has `req:` and an example with an **anchor** (a value in backticks or quotes) |
+| C Change, the hand-over | each changed function has a node; the extractor ran on the committed code; each caller and each drift has a ruling; each finding's test is RED (fails) on the **base** (the revision before the change) and GREEN (passes) on HEAD (the committed change) |
+| A Audit | as C, for every function of the slice, not only the changed ones |
+
+The lint, style rules and a coverage figure never pass or fail a stage. Stage S on the toy, run from the root of the clone:
+
+```sh
+cd toy
+mkdir -p .code-wire/alarms
+printf '## Slice\n- `gauges/alarms.py`\n' > .code-wire/alarms/scope.md
+python3 -I -B ../code-wire/scripts/run_checks.py --skill ../code-wire --stage S \
+  --arg run=.code-wire/alarms --arg unit=alarms --arg codewire=../tools
+```
+
+```text
+PASS S-scope (0.0 s) — the slice and its callers span more than one file with code (R1)
+    INFO callers outside the slice (read them in C or A): gauges/report.py
+code-wire S alarms Scope · checks 1 ran · 1 pass · 0 fail · files 1 · defs 1 · callers 1 · PASS
+```
+
+The other stages run the same way, with `--stage P`, `C` or `A` and `--arg base=<rev>`; [`code-wire/SKILL.md`](code-wire/SKILL.md), what the agent reads, gives each line. The skill does not run alone: it calls the tools of a Code-Wire clone through `--arg codewire=<checkout>/tools`. CI runs both suites on Linux and on Windows ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)); L-6 in [`code-wire/SPEC.md`](code-wire/SPEC.md) gives the state of the Windows run.
+
+The toy is throwaway: delete the `toy` folder when you are done.
 
 ## Limits
 
-- The tools read Python only.
 - On a small change that one reader can see whole, it costs more than it finds.
-- A value that a background worker writes later is not in the recorded values.
-- The skill needs a clone of this repository: the tools and the documents it routes to stay at the root until 4.0.0.
+- The tools read Python only, and find callers by name: an import alias, `getattr`, a call through a dict or a callable passed in is not seen.
+- The checks read the form of an example, not its truth: in the nine with-skill runs, a judge found three wrong examples that passed (L-10).
+- The base is bound to nothing: given none, nine of nine with-skill runs chose their own (L-9).
+- In two of three hand-over-now runs, stage A passed on a test that did not test the defect the agent reported (`code-wire/evals/RESULTS.md`).
+- At A, a proven finding left unfixed fails the stage, so an audit that finds a defect must fix it to pass (L-13).
+- The skill needs a clone of this repository: the tools and the documents it routes to stay at the root until 4.0.0 (L-3).
+
+The full list, L-1 to L-13, is in [`code-wire/SPEC.md`](code-wire/SPEC.md).
+
+## Read more
+
+- [`docs/Metodologia.md`](docs/Metodologia.md): the method in seven short sections; optional notation parts, the recording, change and audit.
+- [`docs/Notation-Grammar.md`](docs/Notation-Grammar.md): the exact form of each line of a map; a test parses each of its examples.
+- [`docs/Review-Method.md`](docs/Review-Method.md): a review of a whole code base by modules with several agents, and its gates (`tools/codewire_review.py`).
+- [`tools/`](tools/): the extractor, the marks tool, the lint, the recorder (`cw_record_plugin.py`, `cw_record_run.py`) and the example check against a recording (`codewire_examples.py`); each takes `--help`.
+- [`code-wire/SKILL.md`](code-wire/SKILL.md): the agent skill, its stages and its rules.
+- [`code-wire/SPEC.md`](code-wire/SPEC.md): each rule with the failure that asked for it, the limits L-1 to L-13, and the changelog.
+- [`code-wire/evals/RESULTS.md`](code-wire/evals/RESULTS.md): every eval run, what the agent did and said, quoted.
+- [dev-flow](https://github.com/jav201/dev-flow): runs a change in increments (requirements, independent review, evidence); Code-Wire is its design prototype.
+
+## Feedback
+
+Questions, failures and reports of use are welcome as issues on this repository.
 
 ## License
 

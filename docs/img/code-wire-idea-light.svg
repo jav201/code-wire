@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="236" viewBox="0 0 838 236" role="img" aria-labelledby="t">
+<title id="t">Code-Wire: write the map from the requirement, review it before any code, then check map and code against each other.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2E7D5B"/></marker></defs>
+<g font-family="system-ui, sans-serif" text-anchor="middle" fill="#1B2A3A">
+<rect x="8" y="24" width="226" height="96" rx="8" fill="none" stroke="#1B2A3A" stroke-width="1.5"/>
+<text x="121" y="62" font-size="18" font-weight="600">Requirement</text>
+<text x="121" y="90" font-size="14">what must happen</text>
+<rect x="306" y="24" width="226" height="96" rx="8" fill="none" stroke="#2E7D5B" stroke-width="3"/>
+<text x="419" y="62" font-size="18" font-weight="600" fill="#2E7D5B">Map</text>
+<text x="419" y="90" font-size="14">contract + example</text>
+<rect x="604" y="24" width="226" height="96" rx="8" fill="none" stroke="#1B2A3A" stroke-width="1.5"/>
+<text x="717" y="62" font-size="18" font-weight="600">Code</text>
+<text x="717" y="90" font-size="14">what really happens</text>
+<path d="M240 72H298" stroke="#2E7D5B" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M538 72H598" stroke="#2E7D5B" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="121" y="146" font-size="14">1. examples written from it</text>
+<text x="419" y="146" font-size="14">2. reviewed before any code</text>
+<path d="M419 162V180H717V162" fill="none" stroke="#2E7D5B" stroke-width="2"/>
+<text x="568" y="206" font-size="14">3. checked: contracts, real callers,</text>
+<text x="568" y="226" font-size="14">each example run as a test</text>
+</g>
+</svg>
