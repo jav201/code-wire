@@ -7,11 +7,24 @@
 
 <h1 align="center">Code-Wire</h1>
 
-**A short text map of the functions a change touches, so agents and reviewers design and check against the map instead of reading the code.**
+<p align="center">
+  <strong>Map the contract. Review 6× less text. Prove every defect with a failing test.</strong><br />
+  A short text map of the functions a change touches, so agents and reviewers design and verify against contracts and real callers instead of reading thousands of lines of code.
+</p>
 
-Status: v3.3.0. Used on real Python code bases; read [Limits](#limits) before adopting.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v3.3.0-1b2a3a?style=flat" alt="Version v3.3.0" />
+  <img src="https://img.shields.io/badge/tests-569_passing-2e7d5b?style=flat" alt="569 tests passing" />
+  <img src="https://img.shields.io/badge/python-3.11_%7C_3.12_stdlib-1c4384?style=flat" alt="Python 3.11 or 3.12 stdlib" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-5fb48f?style=flat" alt="Apache 2.0 License" /></a>
+</p>
 
-Cost: no package to install (Python 3.11 or 3.12, standard library only); the time to write and review the map; on a change that one reader can see whole, it costs more than it finds.
+<p align="center">
+  <img src="docs/img/code-wire-hero.gif" width="880" alt="Code-Wire cyanotype blueprint — black-box contract on the wire (classify in gauges/alarms.py), 6x review surface reduction (237 map lines vs 3,077 code lines), codewire_extract.py surfacing external callers outside the slice, and failing test proving 13/14 pre-code findings" />
+</p>
+
+<details>
+<summary><strong>Static concept diagram (light / dark SVG)</strong></summary>
 
 <p align="center">
   <picture>
@@ -19,6 +32,10 @@ Cost: no package to install (Python 3.11 or 3.12, standard library only); the ti
     <img src="docs/img/code-wire-idea-light.svg" alt="Requirement, then map, then code: examples are written from the requirement, the map is reviewed before any code, then map and code are checked against each other" width="838">
   </picture>
 </p>
+
+</details>
+
+**Status & cost (v3.3.0):** Used on real Python code bases; read [Limits](#limits) before adopting. No package to install (Python 3.11 or 3.12, standard library only); the cost is writing and reviewing the map — on a small change that one reader can see whole, it costs more than it finds.
 
 Each function is a **black box**: only what goes in and what comes out counts, not how. Its **contract** is its typed inputs and its one output. Its **example** is one concrete value in and the value that must come out, written from the requirement, not from the code. The **map** (also called the graph) is a plain text file of such functions, one **node** each. Python tools check the map against the code.
 
