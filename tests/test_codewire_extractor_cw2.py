@@ -1671,28 +1671,63 @@ def test_invalid_repo_file_path_exits_two_no_output(tmp_path):
         assert not out_dir.exists()
 
 
-def test_invalid_repo_unreadable_dir_exits_two_no_output(tmp_path):
+def test_invalid_repo_unreadable_dir_exits_two_no_output(tmp_path, monkeypatch, capsys):
     """R-CW340-020 (T-39, F-19): Passing an unreadable 0000 or non-searchable 0444 directory
     as --repo must exit 2 with a stderr diagnostic and create no output files."""
-    if os.geteuid() == 0:
-        pytest.skip("root bypasses 0o000/0o444 directory permissions")
     graph = tmp_path / "graph.md"
     graph.write_text(_graph_md("f\nreq: R-1\nin: (none)\nout: None\nmodule: a.py\nexamples: (T1) () -> None\n"), encoding="utf-8")
-    for mode in (0o000, 0o444):
-        locked = tmp_path / f"locked_repo_{oct(mode)}"
-        _write_tree(locked, {"a.py": "def f():\n    pass\n"})
-        locked.chmod(mode)
-        try:
-            for extra in ([], ["--clone-temp"]):
-                out_dir = tmp_path / f"out_{oct(mode)}_{len(extra)}"
-                proc = _run_cli(
-                    ["--repo", str(locked), *extra, "--graph", str(graph), "--out", str(out_dir)]
-                )
-                assert proc.returncode == 2, f"mode={oct(mode)} extra={extra}: expected exit 2, got {proc.returncode}"
-                assert proc.stderr.strip() != ""
-                assert not out_dir.exists()
-        finally:
-            locked.chmod(0o755)
+    if hasattr(os, "geteuid"):
+        if os.geteuid() == 0:
+            pytest.skip("root bypasses 0o000/0o444 directory permissions")
+        for mode in (0o000, 0o444):
+            locked = tmp_path / f"locked_repo_{oct(mode)}"
+            _write_tree(locked, {"a.py": "def f():\n    pass\n"})
+            locked.chmod(mode)
+            try:
+                for extra in ([], ["--clone-temp"]):
+                    out_dir = tmp_path / f"out_{oct(mode)}_{len(extra)}"
+                    proc = _run_cli(
+                        ["--repo", str(locked), *extra, "--graph", str(graph), "--out", str(out_dir)]
+                    )
+                    assert proc.returncode == 2, f"mode={oct(mode)} extra={extra}: expected exit 2, got {proc.returncode}"
+                    assert proc.stderr.strip() != ""
+                    assert not out_dir.exists()
+            finally:
+                locked.chmod(0o755)
+        return
+
+    locked = tmp_path / "locked_repo_win"
+    _write_tree(locked, {"a.py": "def f():\n    pass\n"})
+    locked_abs = os.path.normcase(os.path.abspath(str(locked)))
+    orig_access = os.access
+    orig_listdir = os.listdir
+
+    monkeypatch.setattr(
+        cw.os,
+        "access",
+        lambda p, m: False if os.path.normcase(os.path.abspath(os.fspath(p))) == locked_abs else orig_access(p, m),
+    )
+    for extra in ([], ["--clone-temp"]):
+        out_dir = tmp_path / f"out_access_{len(extra)}"
+        rc = cw.main(["--repo", str(locked), *extra, "--graph", str(graph), "--out", str(out_dir)])
+        assert rc == 2
+        assert capsys.readouterr().err.strip() != ""
+        assert not out_dir.exists()
+
+    monkeypatch.setattr(cw.os, "access", orig_access)
+
+    def _deny_listdir(p):
+        if os.path.normcase(os.path.abspath(os.fspath(p))) == locked_abs:
+            raise PermissionError("access denied")
+        return orig_listdir(p)
+
+    monkeypatch.setattr(cw.os, "listdir", _deny_listdir)
+    for extra in ([], ["--clone-temp"]):
+        out_dir = tmp_path / f"out_listdir_{len(extra)}"
+        rc = cw.main(["--repo", str(locked), *extra, "--graph", str(graph), "--out", str(out_dir)])
+        assert rc == 2
+        assert capsys.readouterr().err.strip() != ""
+        assert not out_dir.exists()
 
 
 def test_emit_dedupes_canonical_paths_and_preserves_hardlinks(tmp_path):
@@ -1710,33 +1745,56 @@ def test_emit_dedupes_canonical_paths_and_preserves_hardlinks(tmp_path):
     assert (repo / "a.py").read_text(encoding="utf-8").count("# node: f") == 1
 
 
-def test_snapshot_records_unreadable_file_error_without_crash(tmp_path):
+def test_snapshot_records_unreadable_file_error_without_crash(tmp_path, monkeypatch):
     """R-CW340-024 (F-19): An unreadable 0000 Python file inside a readable repository is
     recorded in errors / parse_failures instead of crashing --clone-temp with PermissionError."""
-    if os.geteuid() == 0:
-        pytest.skip("root bypasses 0o000 file permissions")
     repo = tmp_path / "repo"
     _write_tree(repo, {"ok.py": "def ok():\n    pass\n", "secret.py": "x = 1\n"})
-    (repo / "secret.py").chmod(0o000)
-    try:
-        dst = tmp_path / "dst"
-        dst.mkdir()
-        errs = []
-        copied = cw.copy_py_snapshot(repo, dst, errors=errs)
-        assert copied == ["ok.py"]
-        assert len(errs) == 1 and errs[0]["file"] == "secret.py"
-        graph = tmp_path / "g.md"
-        graph.write_text(
-            _graph_md("ok\nreq: R-1\nin: (none)\nout: None\nmodule: ok.py\nexamples: (T1) () -> None\n"),
-            encoding="utf-8",
-        )
-        out_dir = tmp_path / "out"
-        proc = _run_cli(["--repo", str(repo), "--clone-temp", "--graph", str(graph), "--out", str(out_dir)])
-        assert proc.returncode == 1
-        data = json.loads((out_dir / "extract.json").read_text(encoding="utf-8"))
-        assert any(pf["file"] == "secret.py" for pf in data["parse_failures"])
-    finally:
-        (repo / "secret.py").chmod(0o644)
+    graph = tmp_path / "g.md"
+    graph.write_text(
+        _graph_md("ok\nreq: R-1\nin: (none)\nout: None\nmodule: ok.py\nexamples: (T1) () -> None\n"),
+        encoding="utf-8",
+    )
+    if hasattr(os, "geteuid"):
+        if os.geteuid() == 0:
+            pytest.skip("root bypasses 0o000 file permissions")
+        (repo / "secret.py").chmod(0o000)
+        try:
+            dst = tmp_path / "dst"
+            dst.mkdir()
+            errs = []
+            copied = cw.copy_py_snapshot(repo, dst, errors=errs)
+            assert copied == ["ok.py"]
+            assert len(errs) == 1 and errs[0]["file"] == "secret.py"
+            out_dir = tmp_path / "out"
+            proc = _run_cli(["--repo", str(repo), "--clone-temp", "--graph", str(graph), "--out", str(out_dir)])
+            assert proc.returncode == 1
+            data = json.loads((out_dir / "extract.json").read_text(encoding="utf-8"))
+            assert any(pf["file"] == "secret.py" for pf in data["parse_failures"])
+        finally:
+            (repo / "secret.py").chmod(0o644)
+        return
+
+    secret_abs = os.path.normcase(os.path.abspath(str((repo.resolve() / "secret.py"))))
+    orig_read = cw._read_regular_file_bytes
+
+    def _deny_read(src, repo_root):
+        if os.path.normcase(os.path.abspath(os.fspath(src))) == secret_abs:
+            raise PermissionError("access denied")
+        return orig_read(src, repo_root)
+
+    monkeypatch.setattr(cw, "_read_regular_file_bytes", _deny_read)
+    dst = tmp_path / "dst"
+    dst.mkdir()
+    errs = []
+    copied = cw.copy_py_snapshot(repo, dst, errors=errs)
+    assert copied == ["ok.py"]
+    assert len(errs) == 1 and errs[0]["file"] == "secret.py"
+    out_dir = tmp_path / "out"
+    rc = cw.main(["--repo", str(repo), "--clone-temp", "--graph", str(graph), "--out", str(out_dir)])
+    assert rc == 1
+    data = json.loads((out_dir / "extract.json").read_text(encoding="utf-8"))
+    assert any(pf["file"] == "secret.py" for pf in data["parse_failures"])
 
 
 # =============================================================================
@@ -2076,42 +2134,69 @@ def test_snapshot_skips_symlink_loop(tmp_path):
     assert not (dst / "loop").exists()
 
 
-def test_snapshot_skips_fifo_special_file(tmp_path):
+def test_snapshot_skips_fifo_special_file(tmp_path, monkeypatch):
     """R-CW340-024 (T-34): A non-regular FIFO special file named `pipe.py` must be skipped
     via lstat regular-file check without opening or blocking."""
     repo = tmp_path / "repo"
     _write_tree(repo, {"ok.py": "def ok():\n    pass\n"})
-    os.mkfifo(repo / "pipe.py")
-
-    dst = tmp_path / "dst"
-    dst.mkdir()
-
-    def _on_alarm(_signum, _frame):
-        raise TimeoutError("copy_py_snapshot blocked on FIFO pipe.py")
-
-    prev_handler = signal.signal(signal.SIGALRM, _on_alarm)
-    signal.alarm(5)
-    try:
-        copied = cw.copy_py_snapshot(repo, dst)
-    finally:
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, prev_handler)
-
-    assert copied == ["ok.py"]
-    assert not (dst / "pipe.py").exists()
-
-    # Also confirm --clone-temp subprocess finishes quickly without hanging on FIFO
     graph = tmp_path / "graph.md"
     graph.write_text(
         _graph_md("ok\nreq: R-1\nin: (none)\nout: None\nmodule: ok.py\nexamples: (T1) () -> None\n"),
         encoding="utf-8",
     )
+    dst = tmp_path / "dst"
+    dst.mkdir()
+
+    if hasattr(os, "mkfifo"):
+        os.mkfifo(repo / "pipe.py")
+
+        def _on_alarm(_signum, _frame):
+            raise TimeoutError("copy_py_snapshot blocked on FIFO pipe.py")
+
+        prev_handler = signal.signal(signal.SIGALRM, _on_alarm)
+        signal.alarm(5)
+        try:
+            copied = cw.copy_py_snapshot(repo, dst)
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, prev_handler)
+
+        assert copied == ["ok.py"]
+        assert not (dst / "pipe.py").exists()
+
+        # Also confirm --clone-temp subprocess finishes quickly without hanging on FIFO
+        out_dir = tmp_path / "out"
+        proc = _run_cli(
+            ["--repo", str(repo), "--clone-temp", "--graph", str(graph), "--out", str(out_dir)],
+            timeout=10,
+        )
+        assert proc.returncode == 0, proc.stderr
+        return
+
+    (repo / "pipe.py").write_text("x = 1\n", encoding="utf-8")
+    pipe_abs = os.path.normcase(os.path.abspath(str((repo.resolve() / "pipe.py"))))
+    orig_lstat = os.lstat
+    orig_read = cw._read_regular_file_bytes
+
+    def _fake_lstat(path, *args, **kwargs):
+        st = orig_lstat(path, *args, **kwargs)
+        if os.path.normcase(os.path.abspath(os.fspath(path))) == pipe_abs:
+            return os.stat_result((stat.S_IFIFO | 0o644,) + tuple(st)[1:])
+        return st
+
+    def _forbid_read(src, repo_root):
+        if os.path.normcase(os.path.abspath(os.fspath(src))) == pipe_abs:
+            raise AssertionError("copy_py_snapshot must not open FIFO pipe.py")
+        return orig_read(src, repo_root)
+
+    monkeypatch.setattr(cw.os, "lstat", _fake_lstat)
+    monkeypatch.setattr(cw, "_read_regular_file_bytes", _forbid_read)
+    copied = cw.copy_py_snapshot(repo, dst)
+    assert copied == ["ok.py"]
+    assert not (dst / "pipe.py").exists()
     out_dir = tmp_path / "out"
-    proc = _run_cli(
-        ["--repo", str(repo), "--clone-temp", "--graph", str(graph), "--out", str(out_dir)],
-        timeout=10,
-    )
-    assert proc.returncode == 0, proc.stderr
+    rc = cw.main(["--repo", str(repo), "--clone-temp", "--graph", str(graph), "--out", str(out_dir)])
+    assert rc == 0
 
 
 def test_snapshot_readonly_writable_and_skip_out_containment(tmp_path):
