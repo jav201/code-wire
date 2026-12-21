@@ -12,7 +12,8 @@
  "log": "{run}/steps.log",
  "defaults": {
   "tests": "tests",
-  "test_python": "python3"
+  "test_python": "python3",
+  "audit_mode": "red-green"
  },
  "stages": {
   "S": {
@@ -226,7 +227,7 @@
     },
     {
      "id": "A-red-green",
-     "proves": "each finding's test fails on base and passes on HEAD (R5)",
+     "proves": "each finding's test is RED on base and GREEN on HEAD, or RED on HEAD with no edits outside tests and run in audit-only mode (R5)",
      "argv": [
       "{python}",
       "-I",
@@ -241,7 +242,9 @@
       "--tests",
       "{tests}",
       "--python",
-      "{test_python}"
+      "{test_python}",
+      "--audit-mode",
+      "{audit_mode}"
      ]
     }
    ]

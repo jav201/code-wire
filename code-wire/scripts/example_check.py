@@ -102,6 +102,31 @@ def stage_a(run):
     return gaps, {"nodes": len(nodes)}, None
 
 
+def _is_docstring_stmt(stmt):
+    return (
+        isinstance(stmt, ast.Expr)
+        and isinstance(stmt.value, ast.Constant)
+        and type(stmt.value.value) is str
+    )
+
+
+def _dump_stripped(fn):
+    saved = []
+    stack = [fn]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.body and _is_docstring_stmt(node.body[0]):
+                saved.append((node, node.body))
+                node.body = node.body[1:]
+        stack.extend(ast.iter_child_nodes(node))
+    try:
+        return ast.dump(fn)
+    finally:
+        for node, orig_body in reversed(saved):
+            node.body = orig_body
+
+
 def def_dumps(rev, path):
     """-> ({qualname: ast dump} or None when the file is absent at rev, fault or None)."""
     rc, out, _ = sc.git(["show", f"{rev}:{path}"])
@@ -111,9 +136,9 @@ def def_dumps(rev, path):
         return None, None
     try:
         tree = ast.parse(out.decode("utf-8-sig"))
-    except (UnicodeDecodeError, SyntaxError, ValueError):
+        return {q: _dump_stripped(fn) for q, fn, _ in cw.defs_with_qualnames(tree) if "<locals>" not in q}, None
+    except (UnicodeDecodeError, SyntaxError, ValueError, RecursionError):
         return None, f"{path} at {rev[:8]} cannot be parsed"
-    return {q: ast.dump(fn) for q, fn, _ in cw.defs_with_qualnames(tree) if "<locals>" not in q}, None
 
 
 def changed_paths(run, base):

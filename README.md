@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v3.3.0-1b2a3a?style=flat" alt="Version v3.3.0" />
-  <img src="https://img.shields.io/badge/tests-569_passing-2e7d5b?style=flat" alt="569 tests passing" />
+  <img src="https://img.shields.io/badge/version-v3.4.0-1b2a3a?style=flat" alt="Version v3.4.0" />
+  <img src="https://img.shields.io/badge/tests-754_passing-2e7d5b?style=flat" alt="754 tests passing" />
   <img src="https://img.shields.io/badge/python-3.11_%7C_3.12_stdlib-1c4384?style=flat" alt="Python 3.11 or 3.12 stdlib" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-5fb48f?style=flat" alt="Apache 2.0 License" /></a>
 </p>
@@ -35,7 +35,7 @@
 
 </details>
 
-**Status & cost (v3.3.0):** Used on real Python code bases; read [Limits](#limits) before adopting. No package to install (Python 3.11 or 3.12, standard library only); the cost is writing and reviewing the map — on a small change that one reader can see whole, it costs more than it finds.
+**Status & cost (v3.4.0):** Used on real Python code bases; read [Limits](#limits) before adopting. No package to install (Python 3.11 or 3.12, standard library only); the cost is writing and reviewing the map — on a small change that one reader can see whole, it costs more than it finds.
 
 Each function is a **black box**: only what goes in and what comes out counts, not how. Its **contract** is its typed inputs and its one output. Its **example** is one concrete value in and the value that must come out, written from the requirement, not from the code. The **map** (also called the graph) is a plain text file of such functions, one **node** each. Python tools check the map against the code.
 
@@ -83,20 +83,20 @@ python3.11 -m venv .venv
 ```
 
 ```text
-… pip's output and 3 lines of progress dots cut
-192 passed in 3.95s
+… pip's output and progress dots cut
+312 passed in 5.14s
 ```
 
-The tests of the agent skill need `CODEWIRE_TEST_PYTHON` set to the pinned interpreter, by an absolute path; without it 20 tests fail ([`code-wire/SPEC.md`](code-wire/SPEC.md) L-5):
+The tests of the agent skill need `CODEWIRE_TEST_PYTHON` set to the pinned interpreter, by an absolute path; without it 22 tests fail ([`code-wire/SPEC.md`](code-wire/SPEC.md) L-5):
 
 ```sh
 CODEWIRE_TEST_PYTHON=$PWD/.venv/bin/python python3.11 -I -B -m unittest discover -s code-wire/tests
 ```
 
 ```text
-… progress dots and 2 resource warnings cut
+… progress dots cut
 ----------------------------------------------------------------------
-Ran 377 tests in 26.922s
+Ran 442 tests in 44.373s
 
 OK
 ```

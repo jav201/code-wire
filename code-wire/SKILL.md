@@ -5,11 +5,11 @@ description: Code-Wire — function map of a change, module audit with examples 
 
 # Code-Wire
 
-The checks compute done: each example holds, each real caller is read, each finding has a test that is red on base and green on HEAD. Nothing is typed.
+The checks compute done: examples hold, real callers are read, findings have red-green (or audit-red) tests. Nothing is typed.
 
 ## Stage lines
 
-Run each stage from the repository root:
+From repository root:
 
 ```bash
 python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage S --arg run=<run> --arg unit=<unit> --arg codewire=<folder of codewire_extract.py>
@@ -17,10 +17,10 @@ python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage P --arg run=
 python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage C --arg run=<run> --arg unit=<unit> --arg codewire=<folder> --arg base=<rev>
 python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage A --arg run=<run> --arg unit=<unit> --arg codewire=<folder> --arg base=<rev>
 ```
-- **S Scope**: the slice in `<run>/scope.md` and the files that import it span 2+ files with code; FAIL `small` = stop, the method is not used (R1).
-- **P Prototype** (after S): only `<run>/` differs from `base`; every line of `<run>/graph.md` is read; each node has `req:` and an example with an anchor (R2, R3).
-- **C Change, the hand-over** (after P, the change committed): each changed function has a node; the extractor runs on HEAD; each caller and drift has a ruling row; each finding's test is RED on base, GREEN on HEAD (R3 to R6). Code committed before its graph: P cannot pass; hand over with S then A on the changed files.
-- **A Audit** (after S): as C, with every function of the slice in place of the changed ones.
+- **S Scope**: the slice in `<run>/scope.md` and files that import it span 2+ code files; FAIL `small` = stop, the method is not used (R1).
+- **P Prototype** (after S): only `<run>/` differs from `base`; every line of `<run>/graph.md` is read; each node has `req:` and an anchored example (R2, R3).
+- **C Change, the hand-over** (after P, committed): each changed function has a node; extractor runs on HEAD; callers and drift have ruling rows; each finding's test is RED on base, GREEN on HEAD (R3 to R6). Code committed before its graph: P cannot pass; hand over with S then A on the changed files.
+- **A Audit** (after S): as C, over every function of the slice (or read-only with conductor `--arg audit_mode=audit-only`).
 
 - R8: A stage is done when its line prints PASS. It needs the PASS record of the stage it follows. Paste each summary line in the hand-back.
 - NEVER write a record or a `steps.log` line. [case: F3, the extractor ran in 0 of 12 increments while only prose asked for it]
@@ -29,53 +29,51 @@ python3 -I -B <skill>/scripts/run_checks.py --skill <skill> --stage A --arg run=
 
 ## Run folder
 
-`run` and `unit` have no default. `run` is `.code-wire/<unit>`, or the increment folder the conductor names.
+`run` (`.code-wire/<unit>` or the increment folder the conductor names) and `unit` have no default.
 
 | File | Written by | Holds |
 |---|---|---|
 | `scope.md` | agent | `## Slice`, then `` - `<path>` `` lines |
-| `graph.md` | agent | the nodes; frozen after P |
-| `graph-after.md` | agent | the graph's update after P |
-| `report.md` | agent | three tables, below |
-| `extract/` | `extract_stage.py` | the extractor's run |
+| `graph.md` | agent | nodes (plain-ASCII arrows `->`, `-->`); frozen after P |
+| `graph-after.md` | agent | graph update after P |
+| `report.md` | agent | three tables below |
+| `extract/` | `extract_stage.py` | extractor output |
 | `stages/`, `steps.log` | runner | records, log lines |
 
-In `report.md`, each heading comes once, with one table or the line `none.`:
-- `## Callers`: `caller | callee | ruling`.
-- `## Extractor findings`: `where | kind | ruling`.
-- `## Findings`: `id | requirement | test`. A test is a unittest id (`package.module.Class.test`) or a pytest node id (`path/test_file.py::test_name`); any other form is refused. Name the tests folder and its interpreter with `--arg tests=` and `--arg test_python=` (defaults `tests`, `python3`).
+In `report.md`, each heading appears once, with one table or `none.`:
+- `## Callers`: `caller | callee | ruling`. Rulings: `fits`, `code fixed`, `graph fixed`, `finding <id>`.
+- `## Extractor findings`: `where | kind | ruling`. Rulings (live drift): `fits`, `finding <id>`.
+- `## Findings`: `id | requirement | test`. A test is a unittest id (`package.module.Class.test`) or a pytest node id (`path/test_file.py::test_name` or `path/test_file.py::test_name[param]`); any other form is refused. Pass `--arg tests=` and `--arg test_python=` (defaults `tests`, `python3`).
 
-Rulings: `fits`, `finding <id>` (a `## Findings` row), `code fixed`, `graph fixed`. Add no other column.
+Each `finding <id>` requires a `## Findings` row. Add no other column.
 
 ## Stages
 
-**S — Scope.** Goal: a slice the method fits.
+**S — Scope.**
 - R1: Write the slice in `scope.md`. The method needs it, with the files that import its module (tests not counted), to span 2+ files with code; else S fails `small`: stop there and say the method is not used. Check: `scope_check.py`. [case: F6, the method was asked for on one script, where it costs more than it finds]
-- Done when its stage line prints PASS.
 
-**P — Prototype.** Goal: the change as a graph, before any code.
+**P — Prototype.**
 - R2: The prototype is the graph only. Write `graph.md` in the run folder. No file outside the run folder changes or appears: no stub, no mark, no declaration. Check: `tree_check.py`. [case: three agents wrote empty stubs so the marks had a def]
-- R3: Each node has `req:` with a requirement id and at least one `examples:` line with an anchor (a value in backticks or quotes). Write each example from the requirement, not from the code. The parser must read every line. Check: `example_check.py`. [case: 60 of 78 extractor findings were lines the tools did not read]
+- R3: Each node has `req:` with a requirement id and at least one `examples:` line with an anchor (a value in backticks or quotes). Use plain-ASCII arrows (`->`, `-->`). Write each example from the requirement, not from the code. The parser must read every line. Check: `example_check.py`. [case: 60 of 78 extractor findings were lines the tools did not read]
 
 | Excuse | Reality | Do instead |
 |---|---|---|
 | "The extractor needs a def" | A new node with no def is `no def` by design | Write the node. Leave the source alone. |
 
-- Done when its stage line prints PASS. From then on, `graph.md` is frozen.
+- Once P prints PASS, `graph.md` is frozen.
 
-**C — Change, the hand-over.** Goal: the committed change, proven against its graph and its callers.
+**C — Change, the hand-over.**
 - Commit the change first. The extractor judges HEAD; an uncommitted file outside the run folder fails C.
 - Write the update of the graph in `graph-after.md`. Do not edit `graph.md`: the edit refuses P's record, and C fails with `requires P`.
 - R3: Each function changed since `base` has a node in `graph.md` or `graph-after.md`, with `req:` and an anchored example. Check: `example_check.py`.
 - R6: The extractor runs inside this stage, on HEAD, in a throwaway clone. Give each finding whose kind does not start `info_` a row in `## Extractor findings`. Rule on drift; drift never passes a stage by itself. Check: `extract_stage.py`, `report_check.py`. [case: F3]
 - R4: Read the real callers in the extractor report, also outside the slice. Give each caller a row in `## Callers`. Check: `report_check.py`. [case: one of four flow-test defects came from a caller in another file]
 - R5: Each finding and each changed behaviour has a test that fails on `base` and passes on HEAD. RED is an assertion failure; an import error is not RED. Name the test in `## Findings`. Check: `red_green_check.py`. [case: green-cheap-checks baseline, 0 of 3 wrote a failing test for the defect each named]
-- Done when its stage line prints PASS.
 
-**A — Audit.** Goal: each function of a module checked against its requirements.
+**A — Audit.**
 - Apply R3 to R6 as in C, to every function of the slice in place of the changed ones. Write `graph.md` and `report.md`.
 - A finding named in `## Callers` or `## Extractor findings` needs its row and its test in `## Findings`.
-- Done when its stage line prints PASS.
+- Read-only audit: when the conductor passes `--arg audit_mode=audit-only`, A proves findings RED on HEAD with no committed edits outside tests and run, and prints `audit-red N`; do not switch a failing red-green run to `audit-only`.
 
 ## What never gates
 

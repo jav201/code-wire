@@ -26,25 +26,25 @@ module: logtool/store.py
 examples: (T-8) alarms (1 of 1) "A 10:02 disk full" → count `1`
 ```
 
-- `in:` lists every parameter with its type, also the ones with a default. `out:` is one output.
-- `examples:` is the thread: one real item followed through the flow. Name its source (a test id or a probe), and write the values that the line commits to as anchors: `0x…`, text in backticks or quotes, a number, `True`, `False` or `None` in backticks. The rest of the line is prose. `Notation-Grammar.md` §3.1 says how an anchor matches.
+- `in:` lists every parameter with its type, also the ones with a default (`str path="logs/alarms.txt"` or `str path = "logs/alarms.txt"`). `out:` is one output (including bracketed `tuple[A, B]` or `tuple(A a, B b)`).
+- `examples:` is the thread: one real item followed through the flow. Arrows in examples, edges, offers, and sequences accept plain ASCII (`->`, `-->`) as well as Unicode (`→`, `──▶`). Name its source (a test id or a probe), and write the values that the line commits to as anchors: `0x…`, text in backticks or quotes, a number, `True`, `False` or `None` in backticks. The rest of the line is prose. `Notation-Grammar.md` §3.1 says how an anchor matches.
 
 **Optional parts.** Use one only when the case needs it. Each one comes from a real defect:
 
 | Part | Use it for | The case that asked for it |
 |---|---|---|
 | `modify:` and `[Data: …]` entities | a function that changes shared state | the state that a handler with no output writes (a data-flow audit) |
-| `sequence:` with `wins` and `(!)` | the order of writes and reads in one event | a read before the write that wins (H-1; the focus defect, a UI audit) |
+| `sequence:` with `wins` and `early-read` (or `(!)`) | the order of writes and reads in one event | a read before the write that wins (H-1; the focus defect, a UI audit) |
 | `[Outside: key]` edge with `when:` | a key that runs a function under a condition | the focus that takes the keys (CW-U-2) |
 | `[Data: X].field` edge | two readers of two fields of one entity | CW-D-7: the plan reads one field, the writer another |
 | `root X` in the source of a line | the entry point that must start the call | a line that passed only because a test called the function directly (CW-U-1) |
-| `→ expect none` | "nothing happens in this step" | an empty input that gives no feedback (CW-U-13) |
+| `-> expect none` (or `→ expect none`) | "nothing happens in this step" | an empty input that gives no feedback (CW-U-13) |
 | `offers:` on an `[Interface]` entity | a control that the screen offers, and the function that it must run | keys that the key bar offers and that do nothing (CW-U-2) |
 | `volatile:` | values that change in each run | keys made from object ids in the load payload |
 | `oracle:` | a source of truth outside the code | the decisive oracles were a spec, a README, an example file |
 | `## Findings` | what you found and decided | — |
 
-An edge between two functions (`a.out ──▶ b.in`) is optional. The extractor lists the real calls from the code.
+An edge between two functions (`a.out -> b.in` or `a.out ──▶ b.in`) is optional. The extractor lists the real calls from the code.
 
 ## 3. The recording
 
