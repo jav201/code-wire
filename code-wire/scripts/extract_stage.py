@@ -106,7 +106,7 @@ def graph_args(run, stage):
 
 
 def run_tool(codewire, tool, args, timeout):
-    cmd = [sys.executable, "-I", os.path.join(codewire, tool), *args]
+    cmd = [sys.executable, "-I", "-B", os.path.join(codewire, tool), *args]
     try:
         p = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=timeout)
     except subprocess.TimeoutExpired:

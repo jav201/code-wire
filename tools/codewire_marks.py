@@ -16,10 +16,12 @@ an added mark line, nothing is touched (DirtyWorktree).
 import argparse
 import ast
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import codewire_extract as cw  # noqa: E402
@@ -52,48 +54,93 @@ def mark_line(node, indent):
     return " " * indent + f"# node: {node['name']}" + ("" if reqs is None else f"  [{', '.join(reqs)}]")
 
 
-def emit(repo, nodes):
-    """Write the marks; return (placed, missing)."""
+def _resolve_repo_path(root, rel):
+    """Resolve rel inside root before touching the filesystem, or return None if outside root."""
+    if not rel or "\\" in rel or "\x00" in rel:
+        return None
+    posix = PurePosixPath(rel)
+    win = PureWindowsPath(rel)
+    if posix.is_absolute() or ".." in posix.parts or win.is_absolute() or bool(win.drive):
+        return None
+    try:
+        target = (root / posix).resolve()
+    except (OSError, ValueError, RuntimeError):
+        return None
+    if not target.is_relative_to(root):
+        return None
+    return target
+
+
+def _write_bytes_atomic(path, data):
+    """Write data to a sibling temp file and atomically replace path so hard links stay intact."""
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".cwmark-")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def emit(repo, nodes, check_clean=True):
+    """Write the marks into repo; return (placed, missing)."""
     repo = Path(repo)
-    clear_previous_marks(repo)
-    by_file, missing = defaultdict(list), []
-    for n in nodes:
+    if check_clean:
+        clear_previous_marks(repo)
+    root = repo.resolve()
+    by_target, missing = defaultdict(list), []
+    for idx, n in enumerate(nodes):
         rel = n["module"]
-        path = repo / rel if rel else None
-        if not path or not path.is_file():
+        if not rel:
             missing.append({"name": n["name"], "module": rel, "why": "no file"})
             continue
-        by_file[rel].append(n)
+        target = _resolve_repo_path(root, rel)
+        if target is None:
+            missing.append({"name": n["name"], "module": rel, "why": "path outside repo"})
+            continue
+        if not target.is_file():
+            missing.append({"name": n["name"], "module": rel, "why": "no file"})
+            continue
+        by_target[target].append((idx, n))
     placed = []
-    for rel, file_nodes in by_file.items():
-        path = repo / rel
-        raw = path.read_bytes().decode("utf-8")
+    for path, indexed_nodes in by_target.items():
+        canon_rel = path.relative_to(root).as_posix()
+        try:
+            raw = path.read_bytes().decode("utf-8")
+            tree = ast.parse(raw)
+        except (SyntaxError, UnicodeDecodeError, ValueError, OSError):
+            for _, n in indexed_nodes:
+                missing.append({"name": n["name"], "module": n["module"], "why": "parse error"})
+            continue
         nl = "\r\n" if "\r\n" in raw else "\n"
-        lines = raw.split(nl)
-        defs = {q: fn for q, fn, _ in cw.defs_with_qualnames(ast.parse(raw))}
+        lines = cw._split_py_lines(raw, keepends=True)
+        defs = {q: fn for q, fn, _ in cw.defs_with_qualnames(tree)}
         inserts, bound = [], {}
-        for n in file_nodes:
+        for idx, n in indexed_nodes:
             fn = defs.get(n["name"])
-            if fn is None and (short := cw.drop_module_prefix(n["name"], rel)):
+            if fn is None and (short := cw.drop_module_prefix(n["name"], n["module"])):
                 fn = defs.get(short)
             if fn is None:
-                missing.append({"name": n["name"], "module": rel, "why": "no def"})
+                missing.append({"name": n["name"], "module": n["module"], "why": "no def"})
                 continue
             if id(fn) in bound:
-                missing.append({"name": n["name"], "module": rel, "why": f"same def as `{bound[id(fn)]}`"})
+                missing.append({"name": n["name"], "module": n["module"], "why": f"same def as `{bound[id(fn)]}`"})
                 continue
             bound[id(fn)] = n["name"]
             first = min([fn.lineno] + [d.lineno for d in fn.decorator_list])
-            inserts.append((first, mark_line(n, fn.col_offset), n["name"]))
-        for first, text, _ in sorted(inserts, reverse=True):
-            lines.insert(first - 1, text)
-        path.write_bytes(nl.join(lines).encode("utf-8"))
-        # line numbers after insertion: each mark shifts the ones below it by one
-        for i, (first, _, name) in enumerate(sorted(inserts)):
-            placed.append({"name": name, "file": rel, "line": first + i})
-    order = {n["name"]: i for i, n in enumerate(nodes)}
-    placed.sort(key=lambda m: order[m["name"]])
-    return placed, missing
+            inserts.append((first, mark_line(n, fn.col_offset) + nl, n["name"], idx))
+        if inserts:
+            for first, text, _, _ in sorted(inserts, key=lambda item: item[0], reverse=True):
+                lines.insert(first - 1, text)
+            _write_bytes_atomic(path, "".join(lines).encode("utf-8"))
+        for i, (first, _, name, idx) in enumerate(sorted(inserts, key=lambda item: item[0])):
+            placed.append((idx, {"name": name, "file": canon_rel, "line": first + i}))
+    placed.sort(key=lambda item: item[0])
+    return [entry for _, entry in placed], missing
 
 
 def main(argv=None):

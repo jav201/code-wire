@@ -36,7 +36,7 @@ def test_each_example_is_read_in_full(md):
     assert cw.unread(md) == []
     # one node for each `req:` line: each node of the grammar has its trace
     assert len(nodes) == len(lines_of(md, "Nodes", lambda l: l.startswith("req:")))
-    assert len(edges) == len(lines_of(md, "Edges", lambda l: cw.ARROW in l))
+    assert len(edges) == len(lines_of(md, "Edges", lambda l: bool(l.strip()) and not l.strip().startswith(("when:", "#", ">")) and bool(re.search(r"──▶|-->|->|→", l))))
     assert len([e for e in edges if e["when"]]) == len(lines_of(md, "Edges", lambda l: l.startswith("when:")))
     assert set(lines_of(md, "Entities", lambda l: l.startswith("["))) <= set(entities)
 

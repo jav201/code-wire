@@ -43,7 +43,7 @@ DECIMAL = re.compile(r"-?\d+")
 FLOAT = re.compile(r"-?\d+\.\d+")
 FLOAT_IN_TEXT = re.compile(r"(?<![\w.])-?\d+\.\d+(?![\w.])")
 SPACES = re.compile(r"\s+")
-EXPECT_NONE = re.compile(r"→\s*expect none\b")
+EXPECT_NONE = re.compile(rf"(?:{cw.ARROW_PAT})\s*expect none\s*$")
 # each state of a line that a recording does not hold; `no_trace` is not here: a test can be its proof
 FAILS = ("drift", "root_not_run", "step_not_run", "no_def", "node_not_run", "no_anchor", "not_checkable")
 
@@ -164,7 +164,7 @@ def check(graph_nodes, traces):
             bare = bare_numbers(line)
             if thread not in traces:
                 rows.append((key, thread, "no_trace", "no recorded run for this thread", bare))
-            elif EXPECT_NONE.search(line):
+            elif EXPECT_NONE.search(line) and not cw.HOSTILE_ARROW_RE.search(line):
                 rows.append((key, thread, *expect_none(traces[thread], key, src), bare))
             elif key in traces[thread].get("_skipped", []):
                 rows.append((key, thread, "no_def", "the node has no code yet: the recorder skipped it", bare))
