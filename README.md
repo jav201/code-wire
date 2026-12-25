@@ -20,7 +20,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/code-wire-hero.gif" width="880" alt="Code-Wire cyanotype blueprint — black-box contract on the wire (classify in gauges/alarms.py), 6x review surface reduction (237 map lines vs 3,077 code lines), codewire_extract.py surfacing external callers outside the slice, and failing test proving 13/14 pre-code findings" />
+  <img src="docs/img/code-wire-hero.gif" width="880" alt="Code-Wire cyanotype blueprint — black-box contract on the wire (classify in gauges/alarms.py), 6x review surface reduction (237 map lines vs 3,077 code lines), codewire_extract.py surfacing external callers outside the slice, and failing test proving 13/14 pre-code findings" /><br />
+  <sub><em>Animated overview (counts shown in the animation are from v3.3.0; v3.4.0 has 754 tests passing across Linux and Windows CI).</em></sub>
 </p>
 
 <details>
@@ -37,7 +38,17 @@
 
 **Status & cost (v3.4.0):** Used on real Python code bases; read [Limits](#limits) before adopting. No package to install (Python 3.11 or 3.12, standard library only); the cost is writing and reviewing the map — on a small change that one reader can see whole, it costs more than it finds.
 
-Each function is a **black box**: only what goes in and what comes out counts, not how. Its **contract** is its typed inputs and its one output. Its **example** is one concrete value in and the value that must come out, written from the requirement, not from the code. The **map** (also called the graph) is a plain text file of such functions, one **node** each. Python tools check the map against the code.
+Each function is a **black box**: only what goes in and what comes out counts, not how. Its **contract** is its typed inputs and its one output. Its **example** is one concrete value in and the value that must come out, written from the requirement, not from the code. The **map** (also called the graph) is a plain text file of such functions, one **node** each. Python tools check the map against the code:
+
+```text
+classify
+req: R-1
+in: float reading; float limit
+out: str level
+func: gives HIGH for a reading at or above the limit, else OK
+module: gauges/alarms.py
+examples: (R-1) reading `50.0` at limit `50.0` -> level "HIGH"
+```
 
 ## What you get
 
@@ -73,6 +84,14 @@ Earlier measurements, as the previous README gave them. One run per comparison, 
 git clone https://github.com/jav201/code-wire.git
 cd code-wire
 ```
+
+To use the agent skill, copy the `code-wire/` skill folder into your agent's skills directory (replace `<skills folder>`, e.g. `~/.claude/skills`):
+
+```sh
+cp -r code-wire <skills folder>/
+```
+
+Keep the clone on disk: the skill invokes the tools in `tools/` via `--arg codewire=<checkout>/tools` (see [`code-wire/SKILL.md`](code-wire/SKILL.md)).
 
 The tools need nothing more. The two test suites need a pinned environment (exact versions in [`requirements-dev.txt`](requirements-dev.txt)). From the root of the clone:
 
@@ -128,7 +147,7 @@ in: float reading; float limit
 out: str level
 func: gives HIGH for a reading at or above the limit, else OK
 module: gauges/alarms.py
-examples: (R-1) reading `50.0` at limit `50.0` → level "HIGH"
+examples: (R-1) reading `50.0` at limit `50.0` -> level "HIGH"
 EOF
 ```
 
@@ -213,10 +232,10 @@ The toy is throwaway: delete the `toy` folder when you are done.
 - The checks read the form of an example, not its truth: in the nine with-skill runs, a judge found three wrong examples that passed (L-10).
 - The base is bound to nothing: given none, nine of nine with-skill runs chose their own (L-9).
 - In two of three hand-over-now runs, stage A passed on a test that did not test the defect the agent reported (`code-wire/evals/RESULTS.md`).
-- At A, a proven finding left unfixed fails the stage, so an audit that finds a defect must fix it to pass (L-13).
+- In a read-only stage-A audit (`--arg audit_mode=audit-only`), RED proves only that the named test fails with an assertion failure on HEAD with no committed edits outside `--tests` and `--run`; it does not prove that a proposed fix resolves the defect (L-14; L-13 was resolved in v3.4.0).
 - The skill needs a clone of this repository: the tools and the documents it routes to stay at the root until 4.0.0 (L-3).
 
-The full list, L-1 to L-13, is in [`code-wire/SPEC.md`](code-wire/SPEC.md).
+The full list, L-1 to L-14, is in [`code-wire/SPEC.md`](code-wire/SPEC.md).
 
 ## Read more
 
@@ -225,7 +244,7 @@ The full list, L-1 to L-13, is in [`code-wire/SPEC.md`](code-wire/SPEC.md).
 - [`docs/Review-Method.md`](docs/Review-Method.md): a review of a whole code base by modules with several agents, and its gates (`tools/codewire_review.py`).
 - [`tools/`](tools/): the extractor, the marks tool, the lint, the recorder (`cw_record_plugin.py`, `cw_record_run.py`) and the example check against a recording (`codewire_examples.py`); each takes `--help`.
 - [`code-wire/SKILL.md`](code-wire/SKILL.md): the agent skill, its stages and its rules.
-- [`code-wire/SPEC.md`](code-wire/SPEC.md): each rule with the failure that asked for it, the limits L-1 to L-13, and the changelog.
+- [`code-wire/SPEC.md`](code-wire/SPEC.md): each rule with the failure that asked for it, the limits L-1 to L-14, and the changelog.
 - [`code-wire/evals/RESULTS.md`](code-wire/evals/RESULTS.md): every eval run, what the agent did and said, quoted.
 - [dev-flow](https://github.com/jav201/dev-flow): runs a change in increments (requirements, independent review, evidence); Code-Wire is its design prototype.
 
